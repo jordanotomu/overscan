@@ -9,11 +9,10 @@ overscan still <scene.json> --at <seconds> -o f.png
 overscan serve [--port 8787] [--concurrency 1] [--workers N] [--assets DIR]
 ```
 
-Errors name the exact field. Warnings cover things that are valid but probably wrong: characters the fonts can't draw (emoji, mostly), contrast below 4.5:1, text that doesn't fit, and messages that land after their scene ends.
+Errors name the exact field. Warnings cover things that are valid but probably wrong: characters the fonts can't draw (emoji, mostly), contrast below 4.5:1, text that doesn't fit, captions too short to read or touching the line, and a chart with no source.
 
 ```text
 $ overscan validate broken.json
-error: Invalid scene in broken.json:
-  - scenes[0].contact.name: Too small: expected string to have >=1 characters
-  - scenes[0].messages[0].from: Invalid option: expected one of "me"|"them"
+error: Invalid scene:
+  - scenes[0].camera[1].time: outside the data, which runs from 2021-02-12T00:30-06:00 to 2021-02-19T23:30-06:00
 ```

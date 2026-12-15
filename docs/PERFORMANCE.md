@@ -1,25 +1,17 @@
 # Speed
 
-Apple M4 Pro (12 cores), Node 26.13. Other work was running on the machine, so treat these as a floor.
+Apple M4 Pro (12 cores), Node 26.13. The machine was busy with other work, so treat these as a floor.
 
-`npm run bench`: the 450-frame D.C. clip, best of 3, cache off.
+`npm run bench -- --workers 1,2,4,8 --runs 2`: the 780-frame blackout video, cache off.
 
 | workers | render only (fps) | render + encode (fps) |
 |--------:|------------------:|----------------------:|
-| 1 | 116.8 | 98.8 |
-| 2 | 220.4 | 157.4 |
-| 4 | 370.3 | 187.9 |
-| 6 | 467.8 | 158.8 |
-| 8 | 462.3 | 183.6 |
-| 10 | 514.5 | 185.6 |
+| 1 | 304.6 | 263.8 |
+| 2 | 557.0 | 309.5 |
+| 4 | 951.4 | 279.3 |
+| 8 | 1154.1 | 270.7 |
 
-- libx264 is the limit from about 4 workers on, at roughly six times real time.
-- With every frame cached, the same clip takes 203.6 fps with encoding and 1130.6 fps without.
-- Photos are decoded once and resampled from shared memory. In the same script, on one busy thread, a photo frame takes 44.0 ms that way and 92.9 ms through resvg.
+- The video encoder is the limit from 2 workers on, at about nine times real time.
+- Photos are decoded once and resampled from shared memory. `npm run bench -- test/fixtures/scenes.json --workers 1 --runs 1` gives 37.3 ms a photo frame that way and 80.5 ms through resvg.
 
-`npm run bench:scrub`: the playhead dragged back and forth across the clip for 6 seconds, in Chrome.
-
-| | previews per second | longest gap |
-|---|---:|---:|
-| headless, 60 Hz | 59.8 | 33.4 ms |
-| on a 144 Hz display (`-- --headed`) | 143.3 | 27.8 ms |
+`npm run bench:scrub`: the playhead dragged back and forth for 6 seconds in headless Chrome on a 60 Hz screen. With the machine overloaded, the preview painted 43.4 times a second, with a median of 16.7 ms between paints and a longest gap of 133.3 ms.

@@ -13,7 +13,7 @@ import { startServer } from './server/server.ts';
 import { startStudio } from './studio/server.ts';
 import { TimelineError } from './timeline/timeline.ts';
 
-const HELP = `overscan - declarative scenes in, vertical MP4 out
+const HELP = `overscan - turn data into a short vertical video
 
 Usage:
   overscan render <scene.json> -o <out.mp4> [--fps 30] [--workers N] [--preview out.gif]

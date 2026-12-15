@@ -1,28 +1,35 @@
 # Scene files
-## Scene files
 
-A clip is a list of scenes. Point `$schema` at [`schema/clip.schema.json`](../schema/clip.schema.json) and your editor will complete the fields.
+A video is a JSON file with a list of scenes. Most need one scene: a chart. Point `$schema` at [`schema/clip.schema.json`](../schema/clip.schema.json) and your editor will complete the fields.
 
 ```json
 {
   "$schema": "./schema/clip.schema.json",
-  "fps": 30,
   "scenes": [
-    { "type": "title", "duration": 2, "text": "Two\ndays in\nD.C.,\nno car", "enter": "mask" },
-    { "type": "image", "duration": 2.5, "src": "assets/arcade.jpg", "caption": { "text": "Got here before the trains did." } },
     {
-      "type": "chat",
-      "contact": { "name": "Maya" },
-      "me": "Jordan",
-      "messages": [
-        { "from": "them", "text": "you’re walking the whole thing?" },
-        { "from": "me", "text": "it’s like two miles" }
+      "type": "chart",
+      "duration": 8,
+      "data": "data/blackout-2021.csv",
+      "timeZone": "America/Chicago",
+      "title": "Electricity use in Texas",
+      "source": "ERCOT",
+      "unit": "GW",
+      "camera": [
+        { "at": 0, "time": "2021-02-14T12:00", "span": 20 },
+        { "at": 5, "time": "2021-02-15T06:00", "span": 20 },
+        { "at": 6.5, "time": "2021-02-18T00:00", "span": 120, "head": 1 }
+      ],
+      "captions": [
+        { "time": "2021-02-15T01:20", "text": "The grid operator starts cutting power.", "hold": 2.5 }
       ]
-    },
-    { "type": "list", "duration": 3, "title": "What it cost", "rows": [{ "label": "Metro, 2 days", "value": "$26" }] }
+    }
   ]
 }
 ```
+
+Jump to: [chart](#chart), [title](#title), [image](#image), [chat](#chat), [list](#list), [from code](#from-code).
+
+## Settings
 
 **The document** takes `width` (1080), `height` (1920), `fps` (30), `background` (shown behind transitions) and `scenes`. Sizes are in pixels at 1080 wide and scale with the frame.
 
@@ -37,6 +44,55 @@ A clip is a list of scenes. Point `$schema` at [`schema/clip.schema.json`](../sc
 | `easing` | `easeOutCubic` | shapes moves inside the scene: a name or `cubic-bezier(x1, y1, x2, y2)` |
 
 ![Twelve pairings: green and pink, ink and white, oxblood and sky, brown and mint, blue and lemon, navy and tangerine, each both ways round](pairings.jpg)
+
+### chart
+
+Two full examples are in [`examples/`](../examples).
+
+**Data**
+
+| field | default | |
+|---|---|---|
+| `data` | required | CSV with a header, or JSON: `[[time, value], …]` or a list of objects. Relative to the scene file |
+| `x`, `y` | first and second column | column names |
+| `timeZone` | `UTC` | name like `America/Chicago`, for times without an offset and for every label |
+
+Times look like `2021`, `2021-02`, `2021-02-14`, `2021-02-14T19:30` or `2021-02-14T19:30-06:00`. JSON may also use seconds or milliseconds since 1970. Rows have to be in time order. Leave a value empty, or write `NA`, where there is none. In a CSV, lines starting with `#` are notes; use them to say where the file came from.
+
+**Camera**: a list of moves. The line draws itself up to the front, and the front follows these.
+
+| field | default | |
+|---|---|---|
+| `at` | required | seconds into the scene |
+| `time` | required | the data time the front has reached by then |
+| `span` | required | hours of data across the frame |
+| `head` | 0.72 | where the front stands; 1 is the right edge |
+
+Moves run smoothly from one to the next and never backwards. Two moves with the same `time` make a pause. A last move with a long `span` and `head` at 1 pulls back to show everything.
+
+**Captions**
+
+| field | default | |
+|---|---|---|
+| `time` | required | appears when the front gets to this data time |
+| `text` | required | |
+| `hold` | until the next one | seconds on screen |
+| `delay` | 0 | seconds to wait after `time`, for several captions where the line has stopped |
+| `style` | `text` | `display` is large and replaces the number |
+
+**Looks**
+
+| field | default | |
+|---|---|---|
+| `title`, `source`, `unit` | none | what the number is, who published it, and its unit |
+| `layout` | `above` | `above` puts the words over the plot and works for any data; `inside` sets them in the filled area, which has to stay tall enough |
+| `mark` | `area` | or `line` |
+| `min`, `max` | 0, just above the data | the ends of the scale |
+| `reference` | none | `{ value, label, from }`: a dotted line, from a data time on |
+| `readout`, `decimals` | `true`, 1 | the number at the front of the line |
+| `ink` | the type color | words and dot outside the area |
+
+Between two data points the line and the number run straight.
 
 ### title
 
@@ -83,18 +139,22 @@ Without a `delay`, a message waits about as long as the previous one takes to re
 
 The centered text card from version 0.1. It stays so that older files keep working; use `title` for new ones.
 
-
 ## From code
 
 ```ts
 import { clip, render } from 'overscan';
 
-const doc = clip({ fps: 30 })
-  .title('The last train is at 12:04', { duration: 1.8, palette: 'oxblood-sky' })
-  .chat({ name: 'Priya' }, (c) => c.them('where are you').me('paying'), { me: 'Sam', palette: 'oxblood-sky' })
-  .list([['Ask for the bill', '11:15'], ['Actually stand up', '11:30']], { duration: 3, title: 'Next time' });
+const doc = clip({ fps: 30 }).chart('data/blackout-2021.csv', {
+  duration: 8,
+  timeZone: 'America/Chicago',
+  source: 'ERCOT',
+  camera: [
+    { at: 0, time: '2021-02-14T12:00', span: 20 },
+    { at: 7, time: '2021-02-16T12:00', span: 40 },
+  ],
+});
 
-const stats = await render(doc.toJSON(), 'out.mp4');
+const stats = await render(doc.toJSON(), 'out.mp4', { baseDir: 'examples' });
 ```
 
 There is also an HTTP render service, `overscan serve`, with a queue, progress and cancellation:

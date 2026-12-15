@@ -9,6 +9,7 @@ scene.json ─► validate ─► layout ─► frame f ─► SVG ─┬─► 
 |---|---|
 | `src/core.ts` | everything that runs in both places: schema, validation, layout, timeline, frames |
 | `src/scenes/` | one module per scene kind, each a `layoutX` and a `renderX` |
+| `src/data/` | reading CSV and JSON, time zones, axis labels |
 | `src/text/` | glyph runs, outlines, wrapping, fitting |
 | `src/design/` | `tokens.json` and the code that reads it |
 | `src/node/`, `src/compile.ts` | fonts, images and scene files from disk |
@@ -21,11 +22,25 @@ scene.json ─► validate ─► layout ─► frame f ─► SVG ─┬─► 
 
 `renderFrameSvg(clip, frame)` reads nothing but its arguments. Everything slow or impure happens once, before it: `layoutClip` wraps text, schedules messages and places pictures, and returns plain data. That has three consequences. Any worker can render any frame in any order. The SVG text works as a cache key. And the same function can run in a browser.
 
+## Charts
+
+**Time.** A data file's times become milliseconds since 1970 as it is read, so an hour is an hour on the axis, also when clocks change. Only reading and labelling use a time zone, through `Intl`. A local time that happens twice in autumn is told apart by row order; one that never happens in spring is an error. *Rejected:* a date library, for about 100 lines of code that the page would also have to load.
+
+**Camera.** Each move says where the front of the line is by a given second. Between moves, time, span and position follow a monotone cubic (Fritsch and Butland). It is smooth and can't pass a key and come back, which would show the line running backwards or a number that was never reached. Span is interpolated in logarithms so a zoom feels even. *Rejected:* easing each stretch separately, which stops the camera at every key, and Catmull-Rom splines, which overshoot.
+
+**Captions are pinned to data times.** Layout inverts the camera to find the second at which the line gets there. Changing the pace can't move a caption away from its event. The cost is that captions for a line that has stopped need a `delay`.
+
+**Checks need the data,** so they can't be in the JSON schema. `layoutChart` collects every disagreement between scene and file, and `layoutClip` throws them as validation errors with paths. The command line, the HTTP service and the studio's fields then show them like any other.
+
+**Clearance.** For words inside an area, `lintClip` steps through every frame and compares the line above the words with their top edge. Building a frame's geometry takes a fraction of a millisecond, so this runs on every edit. *Rejected:* drawing text in both colors and clipping it at the line. It is always legible, but text cut by a moving edge is hard to read.
+
+**Many points.** When more than two points fall on a pixel column, only the lowest and highest are drawn, so peaks survive.
+
 ## One engine, two places
 
-The studio's preview has to match the export. A second renderer for the browser would drift, so the engine runs there instead. Only three things touched Node: font files, image files and hashing. Callers now supply them, through `setFontSource` and the `LayoutHost` passed to `layoutClip`. `test/core.test.ts` walks the import graph from `src/core.ts` and fails if it reaches a `node:` module.
+The studio's preview has to match the export. A second renderer for the browser would drift, so the engine runs there instead. Only four things touch Node: font, image and data files, and hashing. Callers now supply them, through `setFontSource` and the `LayoutHost` passed to `layoutClip`. `test/core.test.ts` walks the import graph from `src/core.ts` and fails if it reaches a `node:` module.
 
-The studio test suite checks parity in two steps for each kind of scene. The preview's DOM must equal the exported SVG, node for node. Then a screenshot at 1080×1920 is compared with resvg's pixels: the largest mean difference measured was 0.54 of 255, for a photo, because Chrome and resvg scale images with different filters. No scene had more than 0.05% of its pixels off by more than 32 levels.
+The studio test suite checks parity in two steps for each kind of scene. The preview's DOM must equal the exported SVG, node for node. Then a screenshot at 1080×1920 is compared with resvg's pixels: the largest mean difference measured was 0.54 of 255, for a photo, because Chrome and resvg scale images with different filters. No scene had more than 0.08% of its pixels off by more than 32 levels.
 
 **Rejected:** resvg compiled to WebAssembly in the page. Pixels would match exactly, but every frame would decode and resample photos on the main thread. That took over 50 ms a frame in native resvg, which is already too slow to scrub.
 
@@ -59,7 +74,7 @@ Frames go to a fixed pool of worker threads in chunks of two. `orderedMap` hands
 
 Entries are keyed by a hash of the SVG, the font and image bytes, the size and a version number, so editing one scene re-renders only that scene's frames. Reading an entry updates its modification time. During and after a render, the least recently used entries are deleted once the directory passes 2 GiB (`--cache-max-mb`).
 
-## Time
+## Time in scenes
 
 Scene files store seconds because people think in seconds. Layout rounds every duration to whole frames at the clip's rate, so cuts land on frames and rounding never accumulates. The studio shows frames and stores seconds to three decimals, which is enough to recover the frame at any rate up to 120.
 

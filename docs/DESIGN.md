@@ -6,11 +6,42 @@ Every value below lives in [`src/design/tokens.json`](../src/design/tokens.json)
 
 # The videos
 
-A title card, not a template. One flat field, one color of type, condensed letters set big and flush left, and a cut to the next thing.
+The data fills the frame, and its motion tells the story. One shape, one number, a few plain sentences, and a last move that pulls back to show all of it.
+
+![Five frames of the blackout video](stills-blackout.jpg)
+
+![Five frames of the eclipse video](stills-eclipse.jpg)
+
+## Charts
+
+| part | type | size at 1080 |
+|---|---|---:|
+| the number | Archivo 62%, 800, equal-width figures | 280 |
+| its unit | 75%, 700 | 92 |
+| day and hour | 75%, 600 | 66 |
+| captions | 75%, 700 | 76 |
+| closing words, in place of the number | 62%, 800 | 150 |
+| title, source, axis, dotted line's label | 88%, 500 | 48 |
+
+- **Color means something.** In the blackout, yellow is power that is on. Nothing else is yellow. Words outside the area are white (`ink`).
+- **Zero is at the bottom.** A plot that starts elsewhere gets a warning.
+- **The space right of the line is empty**, because it hasn't happened yet.
+- **Words stay still.** Only the line, the number and the axis move. Captions appear on a frame, without an entrance.
+- **Words keep clear.** Everything is inside the margins, and at least 20px from the line when set inside the area. `validate` steps through every frame to check.
+- **A caption stays up long enough to read:** 0.6 seconds plus 0.28 a word.
+- **The camera never stops dead** and never runs backwards.
+- **The source is on screen** from the first frame to the last.
+
+| do | don't |
+|---|---|
+| "More than a third of the power, gone in a day." | "The day Texas went dark": drama the data doesn't need |
+| pin "The grid operator starts cutting power" to 1:20 am, when it did | time captions to the video and let them drift from the data |
+| slow down for the fall: six hours of data in nearly five seconds | one speed for the whole chart |
+| `"layout": "above"` for solar power, which is zero at night | words inside an area that shrinks under them |
 
 ## Color
 
-Two colors per scene: a field, and one color for everything printed on it. Pairs run both ways round, so a clip can flip between them and still be one thing.
+Two colors per scene: a field, and one color for what is printed on it. Charts may add a third for words. Pairs run both ways round, so a clip can flip between them and still be one thing.
 
 | pairing | field | type | contrast |
 |---|---|---|---:|
@@ -52,14 +83,14 @@ Archivo at three widths.
 
 - Scenes cut. Transitions exist and are off by default.
 - Type is there on the cut, or slides up from behind a mask in five frames, each line one frame after the last. It never fades, scales or overshoots.
-- Photos hold still unless the scene asks for a move. The example moves 8% over two and a half seconds, at constant speed.
+- Photos hold still unless the scene asks for a move. A slow move at constant speed, about 8% over two and a half seconds, is enough.
 - Chat blocks and list rows land on a frame. A full chat moves up in five frames to make room.
 
-## Do and don't
+## Do and don't, for titles and photos
 
 | do | don't |
 |---|---|
-| `"Two\ndays in\nD.C.,\nno car"`: break lines where you'd pause | a title of 70 characters; it fits, at half the size |
+| `"The week\nthe power\nwent out"`: break lines where you'd pause | a title of 70 characters; it fits, at half the size |
 | flip `green-pink` to `pink-green` between scenes | a different pairing for every scene |
 | `"window": { "edge": "bottom", "size": 0.61 }` when the photo is busy | display type across the middle of a busy photo |
 | write it the way you'd text it: "ok I checked. it’s six" | write a slogan |
@@ -86,7 +117,7 @@ A cutting room: dense, neutral, quiet. It should look like a tool someone uses a
 | `outline` | `#F7F7F5` | selection and focus |
 | `playhead` | `#D92A17` | the playhead and nothing else |
 | `notice` | `#E8BC4A` | problems and warnings |
-| `clip-scene`, `-text`, `-picture`, `-message` | `#A8A8A4` `#A39368` `#7C93AB` `#A3869B` | timeline bars, by what they hold |
+| `clip-scene`, `-text`, `-camera`, `-picture`, `-message` | `#A8A8A4` `#A39368` `#7FA39B` `#7C93AB` `#A3869B` | timeline bars, by what they hold |
 
 Red means "you are here", so errors are amber.
 
@@ -105,7 +136,7 @@ Rows are 24px, fields 20px, timeline tracks 30px, panel padding 10px. Panes meet
 - **Field.** Label on the left, value on the right. A placeholder is the value the engine will use, such as the size it fitted. Numbers step with the arrow keys; Shift steps by ten.
 - **Pairing.** Swatches drawn as small title cards, with the type color where the last line of a title would be.
 - **Problem.** Amber outline on the field, the message under it in the field's own unit ("Can’t be more than 90", next to a %), and a count in the top bar that leads to it.
-- **Timeline bar.** The selected scene turns white. The outline marks the one thing the inspector is editing: the scene, or a message inside it. Text and picture bars follow their scene and are never outlined. A cut corner shows where a transition overlaps.
+- **Timeline bar.** The selected scene turns white. The outline marks the one thing the inspector is editing: the scene, or a message, caption or camera move inside it. Other text and picture bars follow their scene and are never outlined. Tracks the clip has no use for are left out. A cut corner shows where a transition overlaps.
 
 ## States
 
@@ -123,7 +154,7 @@ Below 900px the inspector and timeline go away and a slider replaces the ruler. 
 ## Accessibility
 
 - Text is at least 4.5:1 on its ground, disabled controls excepted. Tests run axe on every inspector, an open menu, a field with a problem, the kit and the narrow layout, and allow no serious or critical violation.
-- Everything in the inspector, lists and menus works from the keyboard, with a visible 1 or 2px outline. The timeline's drags have keys too: `[` and `]` trim, Alt with arrows reorders, and a message's wait is a field.
+- Everything in the inspector, lists and menus works from the keyboard, with a visible 1 or 2px outline. The timeline's drags have keys too: `[` and `]` trim, Alt with arrows reorders, and the frame of a camera move, the time of a caption and the wait of a message are fields.
 - Problems are text tied to their field with `aria-describedby`, never color alone.
 - There are no interface animations to reduce.
 

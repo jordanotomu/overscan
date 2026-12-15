@@ -1,7 +1,7 @@
 {
   "name": "overscan",
   "version": "0.1.0",
-  "description": "Short-form video engine and local editor: scenes in JSON or TypeScript, vertical MP4 out.",
+  "description": "Turn real data into a short vertical video: a CSV and a scene file in, an MP4 out, with a local editor.",
   "scripts": {
     "build": "tsc -p tsconfig.build.json && vite build studio",
     "typecheck": "tsc --noEmit && tsc --noEmit -p studio && tsc --noEmit -p studio/test",
@@ -18,6 +18,8 @@
   },
   "keywords": [
     "video",
+    "chart",
+    "data-visualization",
     "svg",
     "ffmpeg",
     "resvg",
