@@ -1,6 +1,6 @@
 import type { ChatSceneSpec } from '../../scene/schema.ts';
 import { attrs, esc, group, n, scaleAround } from '../../svg/util.ts';
-import { baselineOffset, measureText } from '../../text/measure.ts';
+import { baselineOffset, graphemes, measureText } from '../../text/measure.ts';
 import { FONT_FAMILY, type FontWeight } from '../../text/fonts.ts';
 import { clamp01, getEasing } from '../../timeline/easing.ts';
 import type { SceneContext } from '../types.ts';
@@ -49,8 +49,11 @@ const THEMES: Record<'light' | 'dark', ChatPalette> = {
 const AVATAR_COLORS = ['#f97316', '#8b5cf6', '#10b981', '#ec4899', '#0ea5e9', '#eab308', '#ef4444'];
 
 export function chatPalette(spec: ChatSceneSpec): ChatPalette {
-  const base = THEMES[spec.theme];
-  return { ...base, ...Object.fromEntries(Object.entries(spec.colors ?? {}).filter(([, v]) => v !== undefined)) };
+  const palette = { ...THEMES[spec.theme] };
+  for (const [key, value] of Object.entries(spec.colors ?? {}) as [keyof ChatPalette, string | undefined][]) {
+    if (value) palette[key] = value;
+  }
+  return palette;
 }
 
 function initialsOf(name: string): string {
@@ -95,7 +98,7 @@ function renderHeader(spec: ChatSceneSpec, st: ChatStyle, pal: ChatPalette, W: n
 /** Text tail that fits in `width` px, prefixed with an ellipsis when cut. */
 function fitTail(body: string, width: number, size: number): string {
   if (measureText(body, size, 400) <= width) return body;
-  const chars = [...body];
+  const chars = graphemes(body);
   let lo = 0;
   let hi = chars.length;
   while (lo < hi) {
@@ -118,7 +121,7 @@ function renderComposer(layout: ChatLayout, local: number, pal: ChatPalette, W: 
   const typing = layout.typing.find((tp) => tp.from === 'me' && local >= tp.start && local < tp.end);
   let typed = '';
   if (typing) {
-    const chars = [...typing.text];
+    const chars = graphemes(typing.text);
     const k = Math.floor(chars.length * clamp01((local - typing.start) / (typing.end - typing.start)));
     typed = chars.slice(0, Math.max(1, k)).join('');
   }

@@ -49,11 +49,18 @@ export function baselineOffset(size: number, lineHeight: number, weight: FontWei
   return (lineHeight - (ascent + descent)) / 2 + ascent;
 }
 
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+/** Split text into user-perceived characters (keeps emoji and combining marks intact). */
+export function graphemes(text: string): string[] {
+  return Array.from(segmenter.segment(text), (s) => s.segment);
+}
+
 /** Split a single word that is wider than maxWidth into character runs. */
 function breakWord(word: string, maxWidth: number, size: number, weight: FontWeight): string[] {
   const parts: string[] = [];
   let current = '';
-  for (const ch of word) {
+  for (const ch of graphemes(word)) {
     const next = current + ch;
     if (current && measureText(next, size, weight) > maxWidth) {
       parts.push(current);

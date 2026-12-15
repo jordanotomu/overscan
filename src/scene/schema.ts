@@ -9,7 +9,7 @@ export const Color = z
 
 export const Easing = z
   .string()
-  .refine(isEasing, { message: 'expected an easing name (e.g. "easeOutCubic") or "cubic-bezier(x1, y1, x2, y2)"' });
+  .refine(isEasing, { error: 'expected an easing name (e.g. "easeOutCubic") or "cubic-bezier(x1, y1, x2, y2)"' });
 
 const Seconds = z.number().nonnegative().max(600);
 const PositiveSeconds = z.number().positive().max(600);
