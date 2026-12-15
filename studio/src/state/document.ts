@@ -41,7 +41,7 @@ export interface Evaluation {
 export const mediaUrl = (image: ProjectImage): string =>
   `/media/${image.src.split('/').map(encodeURIComponent).join('/')}?v=${image.version}`;
 
-/** Run the engine's own validation and layout over a document, as `clipforge validate` would. */
+/** Run the engine's own validation and layout over a document, as `overscan validate` would. */
 export function evaluate(doc: ClipInput, images: readonly ProjectImage[]): Evaluation {
   const result = validateClip(doc);
   if (!result.ok) return { issues: result.issues, warnings: [] };

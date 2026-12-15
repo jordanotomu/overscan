@@ -22,7 +22,7 @@ import { startStudio } from '../../src/studio/server.ts';
 const repo = fileURLToPath(new URL('../../', import.meta.url));
 const examples = path.join(repo, 'examples');
 const docs = path.join(repo, 'docs');
-const scratch = mkdtempSync(path.join(tmpdir(), 'clipforge-media-'));
+const scratch = mkdtempSync(path.join(tmpdir(), 'overscan-media-'));
 mkdirSync(path.join(examples, 'out'), { recursive: true });
 mkdirSync(docs, { recursive: true });
 

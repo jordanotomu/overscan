@@ -33,7 +33,7 @@ test.use({
 
 test('the preview is the exported frame, for every kind of scene', async ({ page, studio }) => {
   const clip = await compileClip(parseClip({ scenes: KINDS.map((k) => k.scene) }), { baseDir: studio.folder });
-  const dir = mkdtempSync(path.join(tmpdir(), 'clipforge-parity-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'overscan-parity-'));
   await page.getByRole('button', { name: 'View' }).click();
   await page.getByRole('menuitemcheckbox', { name: 'Preview at 100%' }).click();
   await page.keyboard.press('g'); // guides off

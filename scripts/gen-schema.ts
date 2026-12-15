@@ -10,5 +10,5 @@ import { ClipDocument } from '../src/scene/schema.ts';
 const schema = z.toJSONSchema(ClipDocument, { io: 'input', unrepresentable: 'any' });
 const out = new URL('../schema/clip.schema.json', import.meta.url);
 mkdirSync(new URL('.', out), { recursive: true });
-writeFileSync(out, JSON.stringify({ title: 'clipforge scene', ...schema }, null, 2) + '\n');
+writeFileSync(out, JSON.stringify({ title: 'overscan scene', ...schema }, null, 2) + '\n');
 console.log('wrote schema/clip.schema.json');

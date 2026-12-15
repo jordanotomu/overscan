@@ -1,5 +1,5 @@
 /**
- * The part of clipforge that runs anywhere: validation, layout, timeline and
+ * The part of overscan that runs anywhere: validation, layout, timeline and
  * the frame renderer. Nothing reachable from here may import a Node module
  * (test/core.test.ts enforces it), because the studio runs this in a browser.
  *

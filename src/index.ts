@@ -1,5 +1,5 @@
 /**
- * clipforge: a programmatic short-form video engine.
+ * overscan: a programmatic short-form video engine.
  *
  *   scene (JSON or builder) -> validate -> compile -> timeline -> SVG per frame
  *   -> resvg (worker pool, content-hash cache) -> RGBA -> ffmpeg -> MP4

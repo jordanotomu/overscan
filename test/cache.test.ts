@@ -7,7 +7,7 @@ import { compile, HashSink, smallDoc, tmp } from './helpers.ts';
 
 const dirs: string[] = [];
 const cacheDir = () => {
-  const d = tmp('clipforge-cache-');
+  const d = tmp('overscan-cache-');
   dirs.push(d);
   return d;
 };

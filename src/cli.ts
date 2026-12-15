@@ -13,15 +13,15 @@ import { startServer } from './server/server.ts';
 import { startStudio } from './studio/server.ts';
 import { TimelineError } from './timeline/timeline.ts';
 
-const HELP = `clipforge - declarative scenes in, vertical MP4 out
+const HELP = `overscan - declarative scenes in, vertical MP4 out
 
 Usage:
-  clipforge render <scene.json> -o <out.mp4> [--fps 30] [--workers N] [--preview out.gif]
+  overscan render <scene.json> -o <out.mp4> [--fps 30] [--workers N] [--preview out.gif]
                    [--cache-dir DIR | --no-cache] [--cache-max-mb 2048] [--crf 18] [--preset medium]
-  clipforge studio <scene.json> [--port 4400]      edit a scene file in the browser
-  clipforge validate <scene.json>
-  clipforge still <scene.json> --at <seconds> -o <frame.png>
-  clipforge serve [--port 8787] [--host 127.0.0.1] [--concurrency 1] [--workers N]
+  overscan studio <scene.json> [--port 4400]      edit a scene file in the browser
+  overscan validate <scene.json>
+  overscan still <scene.json> --at <seconds> -o <frame.png>
+  overscan serve [--port 8787] [--host 127.0.0.1] [--concurrency 1] [--workers N]
                   [--assets DIR] [--jobs-dir DIR]
 
 Options:
@@ -29,7 +29,7 @@ Options:
       --fps        override the scene's frame rate
       --workers    worker threads (default: ${defaultWorkers()})
       --preview    also write a small looping GIF preview
-      --cache-dir  frame cache directory (default: .clipforge-cache)
+      --cache-dir  frame cache directory (default: .overscan-cache)
       --no-cache   disable the frame cache
       --cache-max-mb  delete the oldest cached frames past this size (default: 2048)
   -h, --help       show this help
@@ -119,7 +119,7 @@ async function main(argv: string[]): Promise<number> {
       const cacheMb = int(values['cache-max-mb'], 'cache-max-mb');
       const stats = await renderClip(compiled, {
         output: values.output,
-        cacheDir: values['no-cache'] ? null : (values['cache-dir'] ?? '.clipforge-cache'),
+        cacheDir: values['no-cache'] ? null : (values['cache-dir'] ?? '.overscan-cache'),
         signal: ac.signal,
         ...(cacheMb && { cacheMaxBytes: cacheMb * 1024 ** 2 }),
         ...(workers && { workers }),
@@ -161,7 +161,7 @@ async function main(argv: string[]): Promise<number> {
       const studio = await startStudio({
         file,
         port,
-        cacheDir: values['no-cache'] ? null : (values['cache-dir'] ?? '.clipforge-cache'),
+        cacheDir: values['no-cache'] ? null : (values['cache-dir'] ?? '.overscan-cache'),
         ...(workers && { workers }),
       }).catch((err: unknown) => {
         if ((err as NodeJS.ErrnoException).code === 'EADDRINUSE') throw new UsageError(`port ${port} is in use; pick another with --port`);
@@ -180,9 +180,9 @@ async function main(argv: string[]): Promise<number> {
         ...(workers && { workers }),
         ...(values.assets && { assetRoot: path.resolve(values.assets) }),
         ...(values['jobs-dir'] && { jobsDir: path.resolve(values['jobs-dir']) }),
-        cacheDir: values['no-cache'] ? null : (values['cache-dir'] ?? '.clipforge-cache'),
+        cacheDir: values['no-cache'] ? null : (values['cache-dir'] ?? '.overscan-cache'),
       });
-      console.log(`clipforge render service listening on ${server.url}`);
+      console.log(`overscan render service listening on ${server.url}`);
       return await untilStopped(() => server.close());
     }
 

@@ -1,5 +1,5 @@
 {
-  "name": "clipforge",
+  "name": "overscan",
   "version": "0.1.0",
   "description": "Short-form video engine and local editor: scenes in JSON or TypeScript, vertical MP4 out.",
   "scripts": {
@@ -27,7 +27,7 @@
   ],
   "author": "Jordan Otomu",
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/jordanotomu/clipforge.git" },
+  "repository": { "type": "git", "url": "git+https://github.com/jordanotomu/overscan.git" },
   "type": "module",
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",
@@ -59,7 +59,7 @@
     }
   },
   "bin": {
-    "clipforge": "./dist/cli.js"
+    "overscan": "./dist/cli.js"
   },
   "files": [
     "dist",

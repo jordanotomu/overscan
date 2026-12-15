@@ -6,7 +6,7 @@
     {
       "type": "caption",
       "duration": 2.4,
-      "kicker": "clipforge",
+      "kicker": "overscan",
       "text": "Scenes in. Video out.",
       "highlight": ["video"],
       "subtitle": "A declarative engine for vertical video",

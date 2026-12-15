@@ -7,7 +7,7 @@ import { decodeImages, PictureCompositor } from '../src/render/picture.ts';
 import { rasterize } from '../src/render/rasterize.ts';
 import { compile, tmp } from './helpers.ts';
 
-const dir = tmp('clipforge-trim-');
+const dir = tmp('overscan-trim-');
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('photo frames', () => {

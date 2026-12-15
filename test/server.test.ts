@@ -86,7 +86,7 @@ describe('JobQueue', () => {
 
 describe('HTTP render service', () => {
   let server: RunningServer;
-  const jobsDir = tmp('clipforge-jobs-');
+  const jobsDir = tmp('overscan-jobs-');
   beforeAll(async () => {
     server = await startServer({
       port: 0,

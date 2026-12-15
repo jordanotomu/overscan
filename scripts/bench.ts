@@ -30,7 +30,7 @@ const workerCounts = (values.workers ?? `1,2,4,6,8,${Math.max(1, cores - 2)}`).s
 const runs = Number(values.runs ?? 3);
 
 const clip = await compileClip(await loadClipFile(file), { baseDir: path.dirname(path.resolve(file)) });
-const scratch = mkdtempSync(path.join(tmpdir(), 'clipforge-bench-'));
+const scratch = mkdtempSync(path.join(tmpdir(), 'overscan-bench-'));
 
 async function best(opts: () => RenderOptions): Promise<number> {
   let fps = 0;
@@ -38,7 +38,7 @@ async function best(opts: () => RenderOptions): Promise<number> {
   return fps;
 }
 
-console.log(`# clipforge bench: ${file}`);
+console.log(`# overscan bench: ${file}`);
 console.log(`${clip.totalFrames} frames, ${clip.width}x${clip.height} @ ${clip.fps}fps, ${clip.timeline.duration.toFixed(1)}s of video`);
 console.log(`${cpus()[0]?.model ?? 'unknown CPU'}, ${cores} logical cores, Node ${process.versions.node}\n`);
 console.log('| workers | render only (fps) | speedup | render + encode (fps) |');

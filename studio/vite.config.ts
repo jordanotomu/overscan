@@ -7,7 +7,7 @@ import tokens from '../src/design/tokens.json' with { type: 'json' };
 function designTokens(): Plugin {
   const id = 'virtual:tokens.css';
   return {
-    name: 'clipforge-tokens',
+    name: 'overscan-tokens',
     resolveId: (source) => (source === id ? `\0${id}` : undefined),
     load: (source) => {
       if (source !== `\0${id}`) return undefined;

@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { renderClip } from '../src/render/render.ts';
 import { compile, tmp } from './helpers.ts';
 
-const dir = tmp('clipforge-e2e-');
+const dir = tmp('overscan-e2e-');
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 function probe(file: string) {
@@ -28,7 +28,7 @@ describe('end-to-end render', () => {
     const clip = await compile({
       fps: 30,
       scenes: [
-        { type: 'caption', duration: 1, text: 'clipforge', kicker: 'e2e', animation: 'words' },
+        { type: 'caption', duration: 1, text: 'overscan', kicker: 'e2e', animation: 'words' },
         {
           type: 'chat',
           duration: 1.25,

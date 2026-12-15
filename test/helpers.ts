@@ -6,7 +6,7 @@ import { compileClip, type CompiledClip } from '../src/compile.ts';
 import type { FrameSink } from '../src/render/encoder.ts';
 import { parseClip } from '../src/scene/validate.ts';
 
-export const tmp = (prefix = 'clipforge-test-') => mkdtempSync(path.join(tmpdir(), prefix));
+export const tmp = (prefix = 'overscan-test-') => mkdtempSync(path.join(tmpdir(), prefix));
 
 /** Compile a scene document (defaults applied) relative to examples/. */
 export function compile(doc: unknown, fps?: number): Promise<CompiledClip> {

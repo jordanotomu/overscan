@@ -1,4 +1,4 @@
-# clipforge
+# overscan
 
 Write a video as a text file. Get a vertical MP4.
 
@@ -9,7 +9,7 @@ Write a video as a text file. Get a vertical MP4.
 You need Node 24 or newer and ffmpeg.
 
 ```sh
-git clone https://github.com/jordanotomu/clipforge && cd clipforge
+git clone https://github.com/jordanotomu/overscan && cd overscan
 npm install && npm run build
 node dist/cli.js studio examples/dc-no-car.json
 ```

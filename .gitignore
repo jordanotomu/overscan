@@ -1,7 +1,7 @@
 node_modules/
 dist/
 coverage/
-.clipforge-cache/
+.overscan-cache/
 .scratch/
 examples/out/*.tmp
 *.log

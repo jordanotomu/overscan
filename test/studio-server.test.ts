@@ -8,7 +8,7 @@ import { formatDocument } from '../src/studio/format.ts';
 import { startStudio, type RunningStudio } from '../src/studio/server.ts';
 import { tmp } from './helpers.ts';
 
-const root = tmp('clipforge-studio-');
+const root = tmp('overscan-studio-');
 const folder = path.join(root, 'project');
 const file = path.join(folder, 'clip.json');
 const doc = { version: 1, width: 216, height: 384, fps: 10, scenes: [{ type: 'title', duration: 1, text: 'Hello' }] };

@@ -15,9 +15,9 @@ export interface Studio {
   write: (doc: unknown) => void;
 }
 
-/** Start `clipforge studio` on a copy of a clip, the way a person would. */
+/** Start `overscan studio` on a copy of a clip, the way a person would. */
 async function start(doc: unknown): Promise<Studio & { stop: () => Promise<void> }> {
-  const folder = mkdtempSync(path.join(tmpdir(), 'clipforge-e2e-'));
+  const folder = mkdtempSync(path.join(tmpdir(), 'overscan-e2e-'));
   mkdirSync(path.join(folder, 'assets'));
   cpSync(path.join(repo, 'examples/assets'), path.join(folder, 'assets'), { recursive: true });
   const file = path.join(folder, 'clip.json');

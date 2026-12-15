@@ -124,7 +124,7 @@ export async function startStudio(opts: StudioOptions): Promise<RunningStudio> {
     concurrency: 1,
     retain: 20,
     run: async (job, signal, progress) => {
-      // The same steps as `clipforge render <file>`, from the saved file.
+      // The same steps as `overscan render <file>`, from the saved file.
       const clip = await compileClip(await loadClipFile(file), { baseDir: folder });
       progress({ frame: 0, total: clip.totalFrames });
       const partial = path.join(folder, `.${outputName}.${job.id}.partial.mp4`);

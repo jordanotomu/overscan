@@ -105,7 +105,7 @@ function view(job: Job<RenderPayload, RenderStats>, queue: JobQueue<RenderPayloa
  *   GET    /healthz
  */
 export async function startServer(opts: ServerOptions = {}): Promise<RunningServer> {
-  const jobsDir = opts.jobsDir ?? path.join(tmpdir(), `clipforge-jobs-${process.pid}`);
+  const jobsDir = opts.jobsDir ?? path.join(tmpdir(), `overscan-jobs-${process.pid}`);
   mkdirSync(jobsDir, { recursive: true });
   const maxBody = opts.maxBody ?? 1024 * 1024;
   const assetRoot = opts.assetRoot ?? process.cwd();

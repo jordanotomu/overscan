@@ -87,7 +87,7 @@ The centered text card from version 0.1. It stays so that older files keep worki
 ## From code
 
 ```ts
-import { clip, render } from 'clipforge';
+import { clip, render } from 'overscan';
 
 const doc = clip({ fps: 30 })
   .title('The last train is at 12:04', { duration: 1.8, palette: 'oxblood-sky' })
@@ -97,7 +97,7 @@ const doc = clip({ fps: 30 })
 const stats = await render(doc.toJSON(), 'out.mp4');
 ```
 
-There is also an HTTP render service, `clipforge serve`, with a queue, progress and cancellation:
+There is also an HTTP render service, `overscan serve`, with a queue, progress and cancellation:
 
 ```sh
 curl -X POST localhost:8787/render -H 'content-type: application/json' -d @clip.json   # 202, { id, links }
