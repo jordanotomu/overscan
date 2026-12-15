@@ -6,7 +6,8 @@ import { AssetError, compileClip } from './compile.ts';
 import { renderFrameSvg } from './render/frame.ts';
 import { rasterizePng } from './render/rasterize.ts';
 import { defaultWorkers, renderClip } from './render/render.ts';
-import { loadClipFile, SceneValidationError } from './scene/validate.ts';
+import { loadClipFile } from './node/load.ts';
+import { SceneValidationError } from './scene/validate.ts';
 import { startServer } from './server/server.ts';
 import { TimelineError } from './timeline/timeline.ts';
 

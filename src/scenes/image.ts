@@ -57,7 +57,7 @@ export function renderImage(ctx: SceneContext): string {
   const { from, to } = spec.kenBurns;
   const vp = kenBurnsViewport(img, clip, lerp(from.scale, to.scale, p), lerp(from.x, to.x, p), lerp(from.y, to.y, p));
 
-  let out = `<image${attrs({ href: img.path, x: vp.x, y: vp.y, width: vp.width, height: vp.height, preserveAspectRatio: 'none' })}/>`;
+  let out = `<image${attrs({ href: img.href, x: vp.x, y: vp.y, width: vp.width, height: vp.height, preserveAspectRatio: 'none' })}/>`;
   if (spec.dim > 0) out += `<rect width="${W}" height="${H}" fill="#000" opacity="${n(spec.dim)}"/>`;
 
   const block = scene.imageCaption;

@@ -8,11 +8,13 @@ import path from 'node:path';
 import { compileClip, type CompileOptions } from './compile.ts';
 import { renderClip, type RenderOptions, type RenderStats } from './render/render.ts';
 import type { Clip, ClipInput } from './scene/schema.ts';
-import { loadClipFile, parseClip } from './scene/validate.ts';
+import { loadClipFile } from './node/load.ts';
+import { parseClip } from './scene/validate.ts';
 
 export { clip, ClipBuilder, ChatBuilder } from './scene/builder.ts';
 export * from './scene/schema.ts';
-export { loadClipFile, parseClip, validateClip, SceneValidationError, type ValidationIssue, type ValidationResult } from './scene/validate.ts';
+export { loadClipFile } from './node/load.ts';
+export { parseClip, validateClip, SceneValidationError, type ValidationIssue, type ValidationResult } from './scene/validate.ts';
 export { compileClip, AssetError, type CompiledClip, type CompiledScene, type CompileOptions } from './compile.ts';
 export { renderFrameSvg } from './render/frame.ts';
 export { rasterize, rasterizePng } from './render/rasterize.ts';

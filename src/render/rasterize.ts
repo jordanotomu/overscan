@@ -1,5 +1,6 @@
 import { Resvg, type ResvgRenderOptions } from '@resvg/resvg-js';
-import { FONT_FAMILY, fontFiles } from '../text/fonts.ts';
+import { fontFiles } from '../node/fonts.ts';
+import { FONT_FAMILY } from '../text/fonts.ts';
 
 let options: ResvgRenderOptions | undefined;
 

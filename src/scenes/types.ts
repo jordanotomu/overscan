@@ -1,4 +1,4 @@
-import type { CompiledClip, CompiledScene } from '../compile.ts';
+import type { CompiledClip, CompiledScene } from '../layout.ts';
 
 /** Per-frame context handed to scene renderers. */
 export interface SceneContext {

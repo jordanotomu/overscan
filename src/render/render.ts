@@ -1,6 +1,6 @@
 import { availableParallelism } from 'node:os';
-import type { CompiledClip } from '../compile.ts';
-import { fontDigest } from '../text/fonts.ts';
+import type { CompiledClip } from '../layout.ts';
+import { fontDigest } from '../node/fonts.ts';
 import { CACHE_VERSION } from './cache.ts';
 import { FfmpegEncoder, makeGifPreview, type FrameSink } from './encoder.ts';
 import type { ChunkRequest, ChunkResult, FrameWorkerData } from './frame-worker.ts';

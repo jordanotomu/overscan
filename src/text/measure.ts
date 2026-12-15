@@ -1,14 +1,12 @@
-import { readFileSync } from 'node:fs';
 import opentype from 'opentype.js';
-import { fontPath, type FontWeight } from './fonts.ts';
+import { fontBytes, type FontWeight } from './fonts.ts';
 
 const fonts = new Map<FontWeight, opentype.Font>();
 
 function font(weight: FontWeight): opentype.Font {
   let f = fonts.get(weight);
   if (!f) {
-    const buf = readFileSync(fontPath(weight));
-    f = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+    f = opentype.parse(fontBytes(weight));
     fonts.set(weight, f);
   }
   return f;

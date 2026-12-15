@@ -15,7 +15,7 @@ import { parseArgs } from 'node:util';
 import { compileClip } from '../src/compile.ts';
 import { NullSink } from '../src/render/encoder.ts';
 import { renderClip, type RenderOptions } from '../src/render/render.ts';
-import { loadClipFile } from '../src/scene/validate.ts';
+import { loadClipFile } from '../src/node/load.ts';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,

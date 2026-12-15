@@ -3,7 +3,8 @@
  * For each frame: build SVG -> hash -> cache lookup -> rasterize on miss.
  */
 import { workerData } from 'node:worker_threads';
-import type { CompiledClip } from '../compile.ts';
+import type { CompiledClip } from '../layout.ts';
+import '../node/fonts.ts';
 import { DiskFrameCache, frameKey, type FrameCache } from './cache.ts';
 import { renderFrameSvg } from './frame.ts';
 import { serveWorker } from './pool.ts';

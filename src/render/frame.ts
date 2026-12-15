@@ -1,4 +1,4 @@
-import type { CompiledClip } from '../compile.ts';
+import type { CompiledClip } from '../layout.ts';
 import { renderCaption } from '../scenes/caption.ts';
 import { renderChat } from '../scenes/chat/render.ts';
 import { renderImage } from '../scenes/image.ts';

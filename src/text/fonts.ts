@@ -1,37 +1,23 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { createHash } from 'node:crypto';
-
 /** Font weights shipped in assets/fonts. */
 export type FontWeight = 400 | 600 | 700 | 800;
+export const FONT_WEIGHTS: readonly FontWeight[] = [400, 600, 700, 800];
 export const FONT_FAMILY = 'Inter';
 
-const FONT_DIR = new URL('../../assets/fonts/', import.meta.url);
+/** Returns the bytes of a bundled font. Synchronous, so layout can stay synchronous. */
+export type FontSource = (weight: FontWeight) => ArrayBuffer;
 
-const FILES: Record<FontWeight, string> = {
-  400: 'Inter_400Regular.ttf',
-  600: 'Inter_600SemiBold.ttf',
-  700: 'Inter_700Bold.ttf',
-  800: 'Inter_800ExtraBold.ttf',
-};
+let source: FontSource | undefined;
 
-export const FONT_WEIGHTS = Object.keys(FILES).map(Number) as FontWeight[];
-
-export function fontPath(weight: FontWeight): string {
-  return fileURLToPath(new URL(FILES[weight], FONT_DIR));
+/**
+ * Tell the engine where font bytes come from. Node reads them from disk
+ * (src/node/fonts.ts does this on import); a browser fetches them first and
+ * then hands over the buffers.
+ */
+export function setFontSource(next: FontSource): void {
+  source = next;
 }
 
-/** Absolute paths of every bundled font file (handed to resvg). */
-export function fontFiles(): string[] {
-  return FONT_WEIGHTS.map(fontPath);
-}
-
-let digest: string | undefined;
-/** Hash of the bundled font bytes; part of every frame cache key. */
-export function fontDigest(): string {
-  if (digest) return digest;
-  const h = createHash('sha256');
-  for (const file of fontFiles()) h.update(readFileSync(file));
-  digest = h.digest('hex').slice(0, 16);
-  return digest;
+export function fontBytes(weight: FontWeight): ArrayBuffer {
+  if (!source) throw new Error('no font source: call setFontSource() before laying out text');
+  return source(weight);
 }

@@ -2,43 +2,11 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { imageSize } from 'image-size';
-import type { Clip, SceneSpec } from './scene/schema.ts';
-import { layoutCaption, type CaptionLayout } from './scenes/caption.ts';
-import { chatDuration, layoutChat, type ChatLayout } from './scenes/chat/layout.ts';
-import { layoutImageCaption } from './scenes/image.ts';
-import type { TextBlock } from './text/block.ts';
-import { buildTimeline, totalFrames, type Timeline } from './timeline/timeline.ts';
+import { AssetError, layoutClip, type CompiledClip, type ImageAsset } from './layout.ts';
+import './node/fonts.ts';
+import type { Clip } from './scene/schema.ts';
 
-export interface ImageAsset {
-  path: string;
-  width: number;
-  height: number;
-}
-
-export interface CompiledScene {
-  spec: SceneSpec;
-  duration: number;
-  chat?: ChatLayout;
-  caption?: CaptionLayout;
-  image?: ImageAsset;
-  imageCaption?: TextBlock;
-}
-
-/**
- * Everything a worker needs to render any frame, with all I/O and layout done
- * up front. Plain data, so it can be structured-cloned to worker threads.
- */
-export interface CompiledClip {
-  width: number;
-  height: number;
-  fps: number;
-  background: string;
-  scenes: CompiledScene[];
-  timeline: Timeline;
-  totalFrames: number;
-  /** Hash of every external asset's bytes; part of the frame cache key. */
-  assetsDigest: string;
-}
+export { AssetError, type CompiledClip, type CompiledScene, type ImageAsset } from './layout.ts';
 
 export interface CompileOptions {
   /** Directory that relative image paths resolve against (usually the scene file's dir). */
@@ -47,10 +15,6 @@ export interface CompileOptions {
   fps?: number;
   /** If set, image paths must resolve inside this directory (used by the HTTP service). */
   assetRoot?: string;
-}
-
-export class AssetError extends Error {
-  override name = 'AssetError';
 }
 
 async function loadImage(
@@ -82,43 +46,23 @@ async function loadImage(
     throw new AssetError(`image "${src}" must be a PNG or JPEG`);
   }
   digest.update(abs).update(bytes);
-  return { path: abs, width: size.width, height: size.height };
+  return { href: abs, width: size.width, height: size.height };
 }
 
-/** Resolve assets, lay out chats, and build the timeline for a validated clip. */
+/** Read a validated clip's images from disk, then lay it out. */
 export async function compileClip(clip: Clip, opts: CompileOptions = {}): Promise<CompiledClip> {
-  const fps = opts.fps ?? clip.fps;
   const digest = createHash('sha256');
-  const scenes: CompiledScene[] = [];
-
+  const images = new Map<string, ImageAsset>();
   for (const spec of clip.scenes) {
-    switch (spec.type) {
-      case 'chat': {
-        const chat = layoutChat(spec, clip.width, clip.height);
-        scenes.push({ spec, duration: chatDuration(spec, chat), chat });
-        break;
-      }
-      case 'image': {
-        const image = await loadImage(spec.src, opts, digest);
-        const imageCaption = layoutImageCaption(spec, clip.width);
-        scenes.push({ spec, duration: spec.duration, image, ...(imageCaption && { imageCaption }) });
-        break;
-      }
-      case 'caption':
-        scenes.push({ spec, duration: spec.duration, caption: layoutCaption(spec, clip.width, clip.height) });
-        break;
-    }
+    if (spec.type === 'image' && !images.has(spec.src)) images.set(spec.src, await loadImage(spec.src, opts, digest));
   }
-
-  const timeline = buildTimeline(scenes.map((s) => ({ duration: s.duration, transition: s.spec.transition })));
-  return {
-    width: clip.width,
-    height: clip.height,
-    fps,
-    background: clip.background,
-    scenes,
-    timeline,
-    totalFrames: totalFrames(timeline, fps),
+  return layoutClip(clip, {
+    ...(opts.fps !== undefined && { fps: opts.fps }),
+    image: (src) => {
+      const image = images.get(src);
+      if (!image) throw new AssetError(`image "${src}" was not loaded`);
+      return image;
+    },
     assetsDigest: digest.digest('hex').slice(0, 16),
-  };
+  });
 }
