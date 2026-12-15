@@ -13,4 +13,5 @@ export { renderFrameSvg, type FrameOptions } from './render/frame.ts';
 export { buildTimeline, frameTime, stateAt, TimelineError, type Timeline, type TimelineEntry } from './timeline/timeline.ts';
 export { EASING_NAMES, getEasing, type EasingName } from './timeline/easing.ts';
 export { FONT_FILES, setFontSource, type Face, type FontSource, type FontWeight } from './text/fonts.ts';
-export { COLORS, contrast, PAIRING_NAMES, PAIRINGS, resolvePairing, type Pairing } from './design/palette.ts';
+export { COLORS, contrast, DEFAULT_PAIRING, PAIRING_NAMES, PAIRINGS, parseHex, resolvePairing, type Pairing } from './design/palette.ts';
+export { frameGrid } from './design/frame.ts';

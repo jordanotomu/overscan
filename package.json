@@ -3,12 +3,14 @@
   "version": "0.1.0",
   "description": "Programmatic short-form video engine: declarative scenes in, vertical 1080x1920 MP4 out.",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json && vite build studio",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p studio",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
     "dev": "node src/cli.ts",
+    "studio:dev": "vite studio",
+    "test:studio": "playwright test",
     "bench": "node scripts/bench.ts",
     "schema": "node scripts/gen-schema.ts"
   },

@@ -1,0 +1,66 @@
+.kit {
+  height: 100%;
+  overflow: auto;
+  padding: 16px 24px 48px;
+}
+.kit h1 {
+  font-weight: 600;
+  padding-bottom: 12px;
+}
+.kit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 0 24px;
+  align-items: start;
+}
+.sample {
+  padding-bottom: 20px;
+}
+.sample h2 {
+  padding-bottom: 6px;
+}
+.sample-body {
+  background: var(--color-panel);
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+}
+.sample-body:has(> .panel, > .kit-tracks, > .notice) {
+  padding: 0;
+}
+.kit .scenes {
+  display: block;
+  grid-area: auto;
+}
+.kit .row {
+  display: flex;
+  align-items: center;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+}
+.kit .focus-sample button {
+  outline: 1px solid var(--color-outline);
+}
+.kit .focus-sample .button {
+  outline-offset: 2px;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+}
+.swatches li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  column-gap: 8px;
+}
+.swatches i {
+  grid-row: span 2;
+  outline: 1px solid var(--color-edge);
+}
+.kit-tracks {
+  position: relative;
+  height: 84px;
+  padding-top: 22px;
+  overflow: hidden;
+}
