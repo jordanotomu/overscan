@@ -1,0 +1,36 @@
+{
+  "$schema": "../schema/clip.schema.json",
+  "fps": 30,
+  "scenes": [
+    {
+      "type": "chart",
+      "duration": 26,
+      "data": "data/blackout-2021.csv",
+      "timeZone": "America/Chicago",
+      "title": "Electricity use in Texas",
+      "source": "ERCOT",
+      "unit": "GW",
+      "layout": "inside",
+      "field": "#000000",
+      "color": "#FFC61A",
+      "ink": "#FFFFFF",
+      "reference": { "value": 69.692, "label": "Sunday evening: 69.7 GW", "from": "2021-02-14T19:30-06:00" },
+      "camera": [
+        { "at": 0, "time": "2021-02-13T17:00-06:00", "span": 20 },
+        { "at": 5, "time": "2021-02-14T19:30-06:00", "span": 20 },
+        { "at": 8.2, "time": "2021-02-15T01:00-06:00", "span": 14 },
+        { "at": 12.8, "time": "2021-02-15T07:00-06:00", "span": 14 },
+        { "at": 17.2, "time": "2021-02-18T00:00-06:00", "span": 44 },
+        { "at": 19, "time": "2021-02-19T08:30-06:00", "span": 152.5, "head": 1 }
+      ],
+      "captions": [
+        { "time": "2021-02-13T17:00-06:00", "text": "It gets cold in Texas. People turn up the heat.", "hold": 4.4 },
+        { "time": "2021-02-14T19:30-06:00", "text": "A new winter record for the Texas grid.", "hold": 3.2 },
+        { "time": "2021-02-15T01:20-06:00", "text": "Power plants fail in the cold. The grid operator starts cutting power.", "hold": 4.2 },
+        { "time": "2021-02-15T08:00-06:00", "text": "More than 4.5 million people lose power, some for four days.", "hold": 4.1 },
+        { "time": "2021-02-19T08:30-06:00", "text": "More than a third of the power, gone in a day.", "style": "display" },
+        { "time": "2021-02-19T08:30-06:00", "delay": 4, "text": "Texas counted 246 deaths from the storm.", "style": "display" }
+      ]
+    }
+  ]
+}

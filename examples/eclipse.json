@@ -1,0 +1,36 @@
+{
+  "$schema": "../schema/clip.schema.json",
+  "fps": 30,
+  "scenes": [
+    {
+      "type": "chart",
+      "duration": 24,
+      "data": "data/eclipse-2024.csv",
+      "timeZone": "America/Chicago",
+      "title": "Solar power in Texas, April 2024",
+      "source": "ERCOT",
+      "unit": "GW",
+      "palette": "blue-lemon",
+      "ink": "#FFFFFF",
+      "camera": [
+        { "at": 0, "time": "2024-04-07T07:30-05:00", "span": 16 },
+        { "at": 4.2, "time": "2024-04-07T20:30-05:00", "span": 16 },
+        { "at": 5.4, "time": "2024-04-08T07:00-05:00", "span": 16 },
+        { "at": 8.4, "time": "2024-04-08T12:22-05:00", "span": 8 },
+        { "at": 12, "time": "2024-04-08T13:37:30-05:00", "span": 6 },
+        { "at": 13.6, "time": "2024-04-08T13:41-05:00", "span": 6 },
+        { "at": 16.2, "time": "2024-04-08T14:52:30-05:00", "span": 6 },
+        { "at": 17.8, "time": "2024-04-08T15:04-05:00", "span": 6 },
+        { "at": 20.8, "time": "2024-04-08T22:00-05:00", "span": 41, "head": 1 }
+      ],
+      "captions": [
+        { "time": "2024-04-07T07:30-05:00", "text": "Most days, solar power rises and sets with the sun.", "hold": 4.2 },
+        { "time": "2024-04-08T07:00-05:00", "text": "The next day starts the same way.", "hold": 2.8 },
+        { "time": "2024-04-08T12:22-05:00", "text": "Then the Moon moves in front of the Sun.", "hold": 3.4 },
+        { "time": "2024-04-08T13:37:30-05:00", "text": "92% of it, gone in 75 minutes.", "hold": 3 },
+        { "time": "2024-04-08T14:52:30-05:00", "text": "75 minutes later, it’s back.", "hold": 2.4 },
+        { "time": "2024-04-08T22:00-05:00", "text": "That bite is the Moon.", "style": "display" }
+      ]
+    }
+  ]
+}
