@@ -1,0 +1,35 @@
+{
+  "$schema": "../schema/clip.schema.json",
+  "version": 1,
+  "fps": 30,
+  "scenes": [
+    {
+      "type": "chat",
+      "theme": "dark",
+      "contact": { "name": "Weekend Crew", "status": "3 members", "initials": "WC", "avatarColor": "#10b981" },
+      "colors": { "outgoing": "#7c3aed" },
+      "easing": "easeOutBack",
+      "messages": [
+        { "timestamp": "Saturday 10:14 AM" },
+        { "from": "them", "text": "who's still down for the hike tomorrow" },
+        { "from": "me", "text": "me! what time are we leaving?" },
+        { "from": "them", "text": "7am so we beat the heat", "typing": 1.4 },
+        { "from": "me", "text": "7am on a sunday is a choice", "delay": 0.8 },
+        { "from": "me", "text": "but fine. I'll bring coffee", "delay": 0.4, "typing": 0.9, "receipt": "Read 10:16 AM" },
+        { "from": "them", "text": "legend" },
+        { "timestamp": "Sunday 6:52 AM", "delay": 0.8 },
+        { "from": "them", "text": "outside. bring the big thermos" }
+      ]
+    },
+    {
+      "type": "caption",
+      "duration": 2.2,
+      "transition": { "type": "zoom", "duration": 0.5 },
+      "kicker": "the next morning",
+      "text": "Worth it.",
+      "animation": "pop",
+      "easing": "easeOutBack",
+      "background": "#0b0b0f"
+    }
+  ]
+}

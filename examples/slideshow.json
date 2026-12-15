@@ -1,0 +1,51 @@
+{
+  "$schema": "../schema/clip.schema.json",
+  "version": 1,
+  "fps": 30,
+  "background": "#000000",
+  "scenes": [
+    {
+      "type": "caption",
+      "duration": 2,
+      "text": "Three places, one weekend",
+      "highlight": ["one"],
+      "animation": "words",
+      "background": { "from": "#042f2e", "to": "#0f172a", "angle": 90 }
+    },
+    {
+      "type": "image",
+      "duration": 3,
+      "src": "assets/lagoon.jpg",
+      "transition": { "type": "wipe", "duration": 0.6 },
+      "kenBurns": { "from": { "scale": 1.3, "x": 0.5, "y": 0.3 }, "to": { "scale": 1, "x": 0.5, "y": 0.5 } },
+      "caption": { "text": "01 · The lagoon", "position": "top", "size": 64 }
+    },
+    {
+      "type": "image",
+      "duration": 3,
+      "src": "assets/ember.jpg",
+      "transition": { "type": "slide-left", "duration": 0.5, "easing": "cubic-bezier(0.65, 0, 0.35, 1)" },
+      "kenBurns": { "from": { "scale": 1, "x": 0.2, "y": 0.5 }, "to": { "scale": 1.25, "x": 0.8, "y": 0.5 } },
+      "caption": { "text": "02 · The canyon", "position": "top", "size": 64 }
+    },
+    {
+      "type": "image",
+      "duration": 3,
+      "src": "assets/dusk.jpg",
+      "transition": { "type": "fade", "duration": 0.6 },
+      "easing": "linear",
+      "kenBurns": { "from": { "scale": 1.1, "x": 0.5, "y": 0.8 }, "to": { "scale": 1.1, "x": 0.5, "y": 0.2 } },
+      "dim": 0.2,
+      "caption": { "text": "03 · The drive home", "position": "top", "size": 64 }
+    },
+    {
+      "type": "caption",
+      "duration": 2,
+      "transition": { "type": "slide-up", "duration": 0.5 },
+      "text": "Same time next year?",
+      "align": "left",
+      "animation": "rise",
+      "background": { "from": "#1e1b4b", "to": "#831843", "angle": 160 }
+    }
+  ]
+}

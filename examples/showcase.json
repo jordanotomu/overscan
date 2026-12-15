@@ -1,0 +1,51 @@
+{
+  "$schema": "../schema/clip.schema.json",
+  "version": 1,
+  "fps": 30,
+  "scenes": [
+    {
+      "type": "caption",
+      "duration": 2.4,
+      "kicker": "clipforge",
+      "text": "Scenes in. Video out.",
+      "highlight": ["video"],
+      "subtitle": "A declarative engine for vertical video",
+      "animation": "rise",
+      "background": { "from": "#0f172a", "to": "#4c1d95", "angle": 120 }
+    },
+    {
+      "type": "chat",
+      "transition": { "type": "slide-left", "duration": 0.45 },
+      "contact": { "name": "Maya Chen", "status": "online" },
+      "theme": "light",
+      "messages": [
+        { "timestamp": "Today 11:08 PM" },
+        { "from": "them", "text": "did the render finish??" },
+        { "from": "me", "text": "450 frames, rendered in parallel across 10 worker threads" },
+        { "from": "them", "text": "wait, from a JSON file?" },
+        { "from": "me", "text": "json → svg → pixels → mp4. no browser involved", "receipt": "Delivered" },
+        { "from": "them", "text": "ok that is actually really cool" }
+      ]
+    },
+    {
+      "type": "image",
+      "duration": 3,
+      "src": "assets/dusk.jpg",
+      "transition": { "type": "fade", "duration": 0.5 },
+      "easing": "easeInOutSine",
+      "kenBurns": { "from": { "scale": 1, "x": 0.3, "y": 0.6 }, "to": { "scale": 1.35, "x": 0.6, "y": 0.4 } },
+      "dim": 0.15,
+      "caption": { "text": "Ken Burns pans, built in", "position": "bottom" }
+    },
+    {
+      "type": "caption",
+      "duration": 2.6,
+      "transition": { "type": "slide-up", "duration": 0.5 },
+      "text": "Write scenes. Ship clips.",
+      "highlight": ["ship"],
+      "animation": "words",
+      "easing": "easeOutBack",
+      "background": { "from": "#111827", "to": "#0f766e", "angle": 60 }
+    }
+  ]
+}
