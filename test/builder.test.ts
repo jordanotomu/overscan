@@ -35,6 +35,11 @@ describe('ClipBuilder', () => {
     });
   });
 
+  it('adds a chart', () => {
+    const camera = [{ at: 0, time: '2021', span: 24 }];
+    expect(clip().chart('a.csv', { duration: 2, camera }).toJSON().scenes).toEqual([{ type: 'chart', data: 'a.csv', duration: 2, camera }]);
+  });
+
   it('build() validates and fills defaults', () => {
     const built = clip().caption('x', { duration: 1 }).build();
     expect(built).toMatchObject({ width: 1080, height: 1920, fps: 30 });

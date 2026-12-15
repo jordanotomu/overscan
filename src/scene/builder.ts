@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import type {
   CaptionScene,
+  ChartScene,
   ChatMessage,
   ChatScene,
   ClipInput,
@@ -19,6 +20,7 @@ type TransitionArg = TransitionKind | z.input<typeof Transition>;
 type WithTransition<T> = Omit<T, 'type' | 'transition'> & { transition?: TransitionArg };
 
 export type CaptionOptions = WithTransition<Omit<z.input<typeof CaptionScene>, 'text'>>;
+export type ChartOptions = WithTransition<Omit<z.input<typeof ChartScene>, 'data'>>;
 export type TitleOptions = WithTransition<Omit<z.input<typeof TitleScene>, 'text'>>;
 export type ListOptions = WithTransition<Omit<z.input<typeof ListScene>, 'rows'>>;
 export type ImageOptions = WithTransition<Omit<z.input<typeof ImageScene>, 'src'>>;
@@ -57,8 +59,8 @@ export class ChatBuilder {
  *
  * @example
  * const doc = clip({ fps: 30 })
- *   .title('Two\ndays in\nD.C.,\nno car', { duration: 2 })
- *   .chat({ name: 'Maya' }, (c) => c.them('did it render?').me('yep'), { transition: 'slide-left' })
+ *   .title('The week\nthe power\nwent out', { duration: 2 })
+ *   .chart('data/load.csv', { duration: 8, source: 'ERCOT', camera: [{ at: 0, time: '2021-02-14', span: 24 }] })
  *   .build();
  */
 export class ClipBuilder {
@@ -67,6 +69,13 @@ export class ClipBuilder {
 
   constructor(doc: Omit<ClipInput, 'scenes'> = {}) {
     this.doc = doc;
+  }
+
+  /** A line or area from a CSV or JSON file, with a camera that follows it. */
+  chart(data: string, opts: ChartOptions): this {
+    const { transition: t, ...rest } = opts;
+    this.scenes.push({ type: 'chart', data, ...rest, ...(t && { transition: transition(t) }) });
+    return this;
   }
 
   title(text: string, opts: TitleOptions): this {
