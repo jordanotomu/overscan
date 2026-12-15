@@ -8,9 +8,9 @@ import { parseClip } from '../src/scene/validate.ts';
 
 export const tmp = (prefix = 'overscan-test-') => mkdtempSync(path.join(tmpdir(), prefix));
 
-/** Compile a scene document (defaults applied) relative to examples/. */
+/** Compile a scene document (defaults applied) relative to test/fixtures/. */
 export function compile(doc: unknown, fps?: number): Promise<CompiledClip> {
-  const baseDir = new URL('../examples/', import.meta.url).pathname;
+  const baseDir = new URL('./fixtures/', import.meta.url).pathname;
   return compileClip(parseClip(doc), { baseDir, ...(fps && { fps }) });
 }
 

@@ -36,46 +36,23 @@ function sheet(frames: Buffer[], columns: number, width: number, output: string)
   console.log(`wrote ${path.relative(repo, output)}`);
 }
 
-async function still(file: string, seconds: number): Promise<Buffer> {
+async function stills(file: string, seconds: number[]): Promise<Buffer[]> {
   const clip = await compileClip(await loadClipFile(path.join(examples, file)), { baseDir: examples });
-  return rasterizePng(renderFrameSvg(clip, Math.round(seconds * clip.fps)));
+  return seconds.map((s) => rasterizePng(renderFrameSvg(clip, Math.round(s * clip.fps))));
 }
 
-// The example clips, and a GIF of the first.
-for (const name of ['dc-no-car', 'last-train', 'attempt-five']) {
+// The example videos, and a GIF of the first.
+for (const name of ['blackout', 'eclipse']) {
   const clip = await compileClip(await loadClipFile(path.join(examples, `${name}.json`)), { baseDir: examples });
   const output = path.join(examples, 'out', `${name}.mp4`);
   await renderClip(clip, { output });
   console.log(`wrote ${path.relative(repo, output)}`);
 }
-await makeGifPreview(path.join(examples, 'out/dc-no-car.mp4'), path.join(docs, 'demo.gif'), { width: 288, fps: 12 });
-console.log('wrote docs/demo.gif');
+await makeGifPreview(path.join(examples, 'out/blackout.mp4'), path.join(docs, 'blackout.gif'), { width: 300, fps: 12 });
+console.log('wrote docs/blackout.gif');
 
-// One still of every kind of scene.
-sheet(
-  await Promise.all([
-    still('dc-no-car.json', 1.5),
-    still('dc-no-car.json', 4),
-    still('dc-no-car.json', 8.4),
-    still('dc-no-car.json', 10),
-    still('dc-no-car.json', 14.9),
-  ]),
-  5,
-  360,
-  path.join(docs, 'stills-dc-no-car.jpg'),
-);
-sheet(
-  await Promise.all([
-    still('last-train.json', 1.5),
-    still('last-train.json', 7.5),
-    still('last-train.json', 13),
-    still('attempt-five.json', 4.5),
-    still('attempt-five.json', 10),
-  ]),
-  5,
-  360,
-  path.join(docs, 'stills-more.jpg'),
-);
+sheet(await stills('blackout.json', [3, 5.3, 9.4, 15.5, 20]), 5, 360, path.join(docs, 'stills-blackout.jpg'));
+sheet(await stills('eclipse.json', [3, 8.2, 10.5, 12.2, 22]), 5, 360, path.join(docs, 'stills-eclipse.jpg'));
 
 // Every pairing.
 const pairings = await compileClip(
@@ -84,16 +61,20 @@ const pairings = await compileClip(
 sheet(PAIRING_NAMES.map((_, i) => rasterizePng(renderFrameSvg(pairings, i * 30))), 12, 150, path.join(docs, 'pairings.jpg'));
 
 // The studio, wide and narrow.
-const studio = await startStudio({ file: path.join(examples, 'dc-no-car.json'), port: 0 });
+const studio = await startStudio({ file: path.join(examples, 'blackout.json'), port: 0 });
 const browser = await chromium.launch({ channel: 'chrome' });
 for (const [name, width, height] of [['studio', 1440, 900], ['studio-narrow', 390, 844]] as const) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
   await page.goto(studio.url);
-  await page.locator('.scene').nth(3).click();
+  await page.locator('.frame svg').waitFor();
   if (width > 900) {
+    await page.locator('.text-clip').nth(2).click();
     const ruler = await page.locator('.ruler').boundingBox();
     const slot = await page.locator('.clip-slot').first().boundingBox();
-    if (ruler && slot) await page.mouse.click(ruler.x + (282.5 * (slot.width + 1)) / 60, ruler.y + 8);
+    if (ruler && slot) await page.mouse.click(ruler.x + (285.5 * (slot.width + 1)) / 780, ruler.y + 8);
+  } else {
+    await page.getByRole('slider').fill('285');
+    await page.getByRole('slider').blur();
   }
   await page.mouse.move(width / 2, 2);
   await page.waitForTimeout(300);

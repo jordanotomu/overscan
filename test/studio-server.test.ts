@@ -20,7 +20,7 @@ beforeAll(async () => {
   writeFileSync(path.join(root, 'secret.txt'), 'secret');
   writeFileSync(path.join(folder, 'load.csv'), 'time,gw\n2021,1\n');
   writeFileSync(path.join(folder, 'pairs.json'), '[[2021, 1], [2022, 2]]');
-  const photo = new URL('../examples/assets/capitol.jpg', import.meta.url).pathname;
+  const photo = new URL('./fixtures/assets/capitol.jpg', import.meta.url).pathname;
   copyFileSync(photo, path.join(folder, 'assets/capitol.jpg'));
   copyFileSync(photo, path.join(root, 'outside.jpg'));
   symlinkSync(path.join(root, 'outside.jpg'), path.join(folder, 'assets/link.jpg'));
@@ -147,7 +147,7 @@ describe('studio server', () => {
 
 describe('formatDocument', () => {
   it('keeps short rows on one line and survives a round trip', () => {
-    const example = readFileSync(new URL('../examples/dc-no-car.json', import.meta.url), 'utf8');
+    const example = readFileSync(new URL('./fixtures/scenes.json', import.meta.url), 'utf8');
     const text = formatDocument(JSON.parse(example));
     expect(JSON.parse(text)).toEqual(JSON.parse(example));
     expect(text).toContain('        { "label": "Museums", "value": "$0" },\n');

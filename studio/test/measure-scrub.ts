@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util';
 import { startStudio } from '../../src/studio/server.ts';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { seconds: { type: 'string' }, headed: { type: 'boolean' } } });
-const file = positionals[0] ?? 'examples/dc-no-car.json';
+const file = positionals[0] ?? 'examples/blackout.json';
 const seconds = Number(values.seconds ?? 6);
 
 const studio = await startStudio({ file, port: 0 });

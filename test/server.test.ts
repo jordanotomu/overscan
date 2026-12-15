@@ -93,7 +93,7 @@ describe('HTTP render service', () => {
       workers: 2,
       jobsDir,
       cacheDir: null,
-      assetRoot: new URL('../examples/', import.meta.url).pathname,
+      assetRoot: new URL('./fixtures/', import.meta.url).pathname,
     });
   });
   afterAll(async () => {
@@ -149,7 +149,7 @@ describe('HTTP render service', () => {
     const outside = await post(chart('../package.json', '2024'));
     expect(outside.status).toBe(400);
     expect(((await outside.json()) as { error: string }).error).toMatch(/outside the allowed asset directory/);
-    const wrong = await post(chart('data/blackout-2021.csv', '2024'));
+    const wrong = await post(chart('data/week.csv', '2023'));
     expect(wrong.status).toBe(400);
     expect(((await wrong.json()) as { details: { path: string }[] }).details[0]?.path).toBe('scenes[0].camera[0].time');
   });

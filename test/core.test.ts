@@ -35,7 +35,7 @@ describe('engine core', () => {
       scenes: [
         { type: 'caption', duration: 1, text: 'same frame' },
         { type: 'image', duration: 1, src: 'assets/arcade.jpg' },
-        { type: 'chart', duration: 1, data: '../test/fixtures/data/week.csv', camera: [{ at: 0, time: '2024-01-03', span: 72 }] },
+        { type: 'chart', duration: 1, data: 'data/week.csv', camera: [{ at: 0, time: '2024-01-03', span: 72 }] },
       ],
     };
     const node = await compile(doc);

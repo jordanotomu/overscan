@@ -19,7 +19,7 @@ export interface Studio {
 async function start(doc: unknown): Promise<Studio & { stop: () => Promise<void> }> {
   const folder = mkdtempSync(path.join(tmpdir(), 'overscan-e2e-'));
   mkdirSync(path.join(folder, 'assets'));
-  cpSync(path.join(repo, 'examples/assets'), path.join(folder, 'assets'), { recursive: true });
+  cpSync(path.join(repo, 'test/fixtures/assets'), path.join(folder, 'assets'), { recursive: true });
   cpSync(path.join(repo, 'examples/data'), path.join(folder, 'data'), { recursive: true });
   const file = path.join(folder, 'clip.json');
   const write = (value: unknown) => writeFileSync(file, JSON.stringify(value, null, 2));
@@ -52,7 +52,7 @@ async function start(doc: unknown): Promise<Studio & { stop: () => Promise<void>
 }
 
 export const example = (): { scenes: Record<string, unknown>[] } =>
-  JSON.parse(readFileSync(path.join(repo, 'examples/dc-no-car.json'), 'utf8')) as { scenes: Record<string, unknown>[] };
+  JSON.parse(readFileSync(path.join(repo, 'test/fixtures/scenes.json'), 'utf8')) as { scenes: Record<string, unknown>[] };
 
 /** `studio` is a running server; the page is already open on it. Any console error fails the test. */
 export const test = base.extend<{ doc: unknown; studio: Studio }>({
