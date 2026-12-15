@@ -1,0 +1,36 @@
+{
+  "$schema": "../schema/clip.schema.json",
+  "version": 1,
+  "fps": 30,
+  "scenes": [
+    { "type": "title", "duration": 1.8, "text": "Sourdough,\nattempt five", "palette": "brown-mint", "enter": "mask" },
+    {
+      "type": "list",
+      "duration": 3.2,
+      "title": "How long it took",
+      "palette": "mint-brown",
+      "rows": [
+        { "label": "Waking up the starter", "value": "9 h" },
+        { "label": "Folding", "value": "4 h" },
+        { "label": "Fridge", "value": "14 h" },
+        { "label": "Eating it", "value": "11 min" }
+      ]
+    },
+    {
+      "type": "chat",
+      "skin": "phone",
+      "contact": { "name": "Mom", "status": "last seen today" },
+      "palette": "brown-mint",
+      "transition": { "type": "slide-left", "duration": 0.3 },
+      "startDelay": 0.2,
+      "hold": 1.2,
+      "messages": [
+        { "from": "me", "text": "it has a crust", "typing": 0.6 },
+        { "from": "them", "text": "a good crust or a helmet", "typing": 0.9 },
+        { "from": "me", "text": "good!!", "typing": 0.4 },
+        { "from": "me", "text": "bit of helmet on one side", "typing": 0.8, "delay": 0.4, "receipt": "Read 7:42 pm" }
+      ]
+    },
+    { "type": "title", "duration": 1.8, "text": "Six will\nbe round", "anchor": "top", "palette": "mint-brown" }
+  ]
+}

@@ -1,8 +1,19 @@
-import type { Clip, SceneSpec } from './scene/schema.ts';
+import type {
+  CaptionSceneSpec,
+  ChatSceneSpec,
+  Clip,
+  ImageSceneSpec,
+  ListSceneSpec,
+  SceneSpec,
+  TitleSceneSpec,
+} from './scene/schema.ts';
 import { layoutCaption, type CaptionLayout } from './scenes/caption.ts';
-import { chatDuration, layoutChat, type ChatLayout } from './scenes/chat/layout.ts';
-import { layoutImageCaption } from './scenes/image.ts';
-import type { TextBlock } from './text/block.ts';
+import { layoutBlocks, type BlocksLayout } from './scenes/chat/blocks.ts';
+import { chatDuration, layoutChat } from './scenes/chat/layout.ts';
+import type { PhoneLayout } from './scenes/chat/phone.ts';
+import { layoutImage, type ImageLayout } from './scenes/image.ts';
+import { layoutList, type ListLayout } from './scenes/list.ts';
+import { layoutTitle, type TitleLayout } from './scenes/title.ts';
 import { buildTimeline, totalFrames, type Timeline } from './timeline/timeline.ts';
 
 export interface ImageAsset {
@@ -12,14 +23,20 @@ export interface ImageAsset {
   height: number;
 }
 
-export interface CompiledScene {
-  spec: SceneSpec;
+interface Compiled<Spec extends SceneSpec, Layout> {
+  type: Spec['type'];
+  spec: Spec;
+  /** Seconds, rounded to a whole number of frames. */
   duration: number;
-  chat?: ChatLayout;
-  caption?: CaptionLayout;
-  image?: ImageAsset;
-  imageCaption?: TextBlock;
+  layout: Layout;
 }
+
+export type CompiledScene =
+  | Compiled<TitleSceneSpec, TitleLayout>
+  | Compiled<ImageSceneSpec, ImageLayout>
+  | Compiled<ChatSceneSpec, BlocksLayout | PhoneLayout>
+  | Compiled<ListSceneSpec, ListLayout>
+  | Compiled<CaptionSceneSpec, CaptionLayout>;
 
 /**
  * Everything a worker needs to render any frame, with all I/O and layout done
@@ -49,25 +66,40 @@ export class AssetError extends Error {
   override name = 'AssetError';
 }
 
+function layoutScene(spec: SceneSpec, width: number, height: number, host: LayoutHost): CompiledScene {
+  switch (spec.type) {
+    case 'title':
+      return { type: 'title', spec, duration: spec.duration, layout: layoutTitle(spec, width, height) };
+    case 'image':
+      return { type: 'image', spec, duration: spec.duration, layout: layoutImage(spec, host.image(spec.src), width, height) };
+    case 'list':
+      return { type: 'list', spec, duration: spec.duration, layout: layoutList(spec, width, height) };
+    case 'caption':
+      return { type: 'caption', spec, duration: spec.duration, layout: layoutCaption(spec, width, height) };
+    case 'chat': {
+      const layout: BlocksLayout | PhoneLayout =
+        spec.skin === 'phone' ? { skin: 'phone', ...layoutChat(spec, width, height) } : layoutBlocks(spec, width, height);
+      return { type: 'chat', spec, duration: chatDuration(spec, layout), layout };
+    }
+  }
+}
+
 /** Lay out every scene and build the timeline. Synchronous and free of I/O. */
 export function layoutClip(clip: Clip, host: LayoutHost): CompiledClip {
   const fps = host.fps ?? clip.fps;
+  // Cuts land on frames. Scene files store seconds, and 0.04 s at 24 fps
+  // should mean one frame, not one frame and a rounding error that adds up.
+  const snap = (seconds: number) => Math.max(1, Math.round(seconds * fps)) / fps;
   const scenes = clip.scenes.map((spec): CompiledScene => {
-    switch (spec.type) {
-      case 'chat': {
-        const chat = layoutChat(spec, clip.width, clip.height);
-        return { spec, duration: chatDuration(spec, chat), chat };
-      }
-      case 'image': {
-        const imageCaption = layoutImageCaption(spec, clip.width);
-        return { spec, duration: spec.duration, image: host.image(spec.src), ...(imageCaption && { imageCaption }) };
-      }
-      case 'caption':
-        return { spec, duration: spec.duration, caption: layoutCaption(spec, clip.width, clip.height) };
-    }
+    const scene = layoutScene(spec, clip.width, clip.height, host);
+    return { ...scene, duration: snap(scene.duration) };
   });
-
-  const timeline = buildTimeline(scenes.map((s) => ({ duration: s.duration, transition: s.spec.transition })));
+  const timeline = buildTimeline(
+    scenes.map(({ duration, spec: { transition: t } }) => ({
+      duration,
+      transition: t && { ...t, duration: snap(t.duration) },
+    })),
+  );
   return {
     width: clip.width,
     height: clip.height,

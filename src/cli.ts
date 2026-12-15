@@ -2,11 +2,12 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { AssetError, compileClip } from './compile.ts';
+import { AssetError, compileClip, type CompiledClip } from './compile.ts';
 import { renderFrameSvg } from './render/frame.ts';
 import { rasterizePng } from './render/rasterize.ts';
 import { defaultWorkers, renderClip } from './render/render.ts';
 import { loadClipFile } from './node/load.ts';
+import { lintClip } from './scene/lint.ts';
 import { SceneValidationError } from './scene/validate.ts';
 import { startServer } from './server/server.ts';
 import { TimelineError } from './timeline/timeline.ts';
@@ -59,6 +60,10 @@ function int(value: string | undefined, name: string, min = 1): number | undefin
   return v;
 }
 
+function printWarnings(clip: CompiledClip): void {
+  for (const { path: at, message } of lintClip(clip)) console.error(`warning: ${at}: ${message}`);
+}
+
 function bar(done: number, total: number, width = 28): string {
   const filled = Math.round((done / total) * width);
   return `[${'#'.repeat(filled)}${'.'.repeat(width - filled)}]`;
@@ -82,6 +87,7 @@ async function main(argv: string[]): Promise<number> {
         `ok  ${file}: ${clip.scenes.length} scenes (${kinds}), ${compiled.timeline.duration.toFixed(2)}s, ` +
           `${compiled.totalFrames} frames @ ${compiled.fps}fps, ${clip.width}x${clip.height}`,
       );
+      printWarnings(compiled);
       return 0;
     }
 
@@ -91,6 +97,7 @@ async function main(argv: string[]): Promise<number> {
       const clip = await loadClipFile(file);
       const fps = int(values.fps, 'fps');
       const compiled = await compileClip(clip, { baseDir: path.dirname(path.resolve(file)), ...(fps && { fps }) });
+      if (!values.quiet) printWarnings(compiled);
       const ac = new AbortController();
       process.once('SIGINT', () => ac.abort(new Error('interrupted')));
       const tty = process.stderr.isTTY && !values.quiet;

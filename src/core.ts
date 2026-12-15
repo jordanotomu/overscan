@@ -7,8 +7,10 @@
  */
 export * from './scene/schema.ts';
 export { formatPath, parseClip, validateClip, SceneValidationError, type ValidationIssue, type ValidationResult } from './scene/validate.ts';
+export { lintClip, MIN_CONTRAST } from './scene/lint.ts';
 export { layoutClip, AssetError, type CompiledClip, type CompiledScene, type ImageAsset, type LayoutHost } from './layout.ts';
-export { renderFrameSvg } from './render/frame.ts';
+export { renderFrameSvg, type FrameOptions } from './render/frame.ts';
 export { buildTimeline, frameTime, stateAt, TimelineError, type Timeline, type TimelineEntry } from './timeline/timeline.ts';
 export { EASING_NAMES, getEasing, type EasingName } from './timeline/easing.ts';
-export { FONT_WEIGHTS, setFontSource, type FontSource, type FontWeight } from './text/fonts.ts';
+export { FONT_FILES, setFontSource, type Face, type FontSource, type FontWeight } from './text/fonts.ts';
+export { COLORS, contrast, PAIRING_NAMES, PAIRINGS, resolvePairing, type Pairing } from './design/palette.ts';

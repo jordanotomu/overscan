@@ -1,5 +1,6 @@
 import type { FontWeight } from './fonts.ts';
 import { baselineOffset, measureText, wrapText } from './measure.ts';
+import { dropMissing } from './shape.ts';
 
 export interface WordBox {
   text: string;
@@ -68,7 +69,8 @@ function layoutAt(text: string, size: number, opts: TextBlockOptions): TextBlock
  * Wrap and position text word by word. With no fixed size, steps the font
  * size down until the block fits maxHeight and maxLines.
  */
-export function layoutTextBlock(text: string, opts: TextBlockOptions): TextBlock {
+export function layoutTextBlock(source: string, opts: TextBlockOptions): TextBlock {
+  const text = dropMissing(source, opts.weight);
   if (opts.size !== undefined) return layoutAt(text, opts.size, opts);
   const max = opts.maxSize ?? 140;
   const min = opts.minSize ?? 32;

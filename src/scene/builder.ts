@@ -5,7 +5,10 @@ import type {
   ChatScene,
   ClipInput,
   ImageScene,
+  ListRow,
+  ListScene,
   SceneInput,
+  TitleScene,
   Transition,
   TransitionKind,
 } from './schema.ts';
@@ -16,6 +19,8 @@ type TransitionArg = TransitionKind | z.input<typeof Transition>;
 type WithTransition<T> = Omit<T, 'type' | 'transition'> & { transition?: TransitionArg };
 
 export type CaptionOptions = WithTransition<Omit<z.input<typeof CaptionScene>, 'text'>>;
+export type TitleOptions = WithTransition<Omit<z.input<typeof TitleScene>, 'text'>>;
+export type ListOptions = WithTransition<Omit<z.input<typeof ListScene>, 'rows'>>;
 export type ImageOptions = WithTransition<Omit<z.input<typeof ImageScene>, 'src'>>;
 export type ChatOptions = WithTransition<Omit<z.input<typeof ChatScene>, 'contact' | 'messages'>>;
 export type MessageOptions = Omit<z.input<typeof ChatMessage>, 'from' | 'text'>;
@@ -52,7 +57,7 @@ export class ChatBuilder {
  *
  * @example
  * const doc = clip({ fps: 30 })
- *   .caption('Scenes in. Video out.', { duration: 2, highlight: ['video'] })
+ *   .title('Two\ndays in\nD.C.,\nno car', { duration: 2 })
  *   .chat({ name: 'Maya' }, (c) => c.them('did it render?').me('yep'), { transition: 'slide-left' })
  *   .build();
  */
@@ -64,6 +69,25 @@ export class ClipBuilder {
     this.doc = doc;
   }
 
+  title(text: string, opts: TitleOptions): this {
+    const { transition: t, ...rest } = opts;
+    this.scenes.push({ type: 'title', text, ...rest, ...(t && { transition: transition(t) }) });
+    return this;
+  }
+
+  /** Ruled rows. A row is a label, or a label and a value. */
+  list(rows: (string | [label: string, value: string] | z.input<typeof ListRow>)[], opts: ListOptions): this {
+    const { transition: t, ...rest } = opts;
+    this.scenes.push({
+      type: 'list',
+      rows: rows.map((row) => (typeof row === 'string' ? { label: row } : Array.isArray(row) ? { label: row[0], value: row[1] } : row)),
+      ...rest,
+      ...(t && { transition: transition(t) }),
+    });
+    return this;
+  }
+
+  /** The older centered card; see `title` for the current one. */
   caption(text: string, opts: CaptionOptions): this {
     const { transition: t, ...rest } = opts;
     this.scenes.push({ type: 'caption', text, ...rest, ...(t && { transition: transition(t) }) });

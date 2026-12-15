@@ -3,7 +3,7 @@ import { layoutTextBlock } from '../src/text/block.ts';
 import { baselineOffset, fontMetrics, maxLineWidth, measureText, wrapText } from '../src/text/measure.ts';
 
 describe('text measurement', () => {
-  it('measures with the bundled Inter metrics', () => {
+  it('measures with the metrics of the bundled font', () => {
     const w = measureText('Hello world', 40, 400);
     expect(w).toBeGreaterThan(150);
     expect(w).toBeLessThan(260);

@@ -1,5 +1,8 @@
 import { z } from 'zod';
+import { COLORS, DEFAULT_PAIRING, PAIRING_NAMES, WHITE } from '../design/palette.ts';
 import { isEasing } from '../timeline/easing.ts';
+
+const { green: GREEN = '', pink: PINK = '' } = COLORS;
 
 const COLOR_RE = /^(#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})|rgba?\([\d\s.,%]+\)|transparent)$/i;
 
@@ -27,9 +30,64 @@ const sceneBase = {
   id: z.string().min(1).max(64).optional(),
   /** Easing applied to the scene's own animations (entrances, pans, scrolling). */
   easing: Easing.default('easeOutCubic'),
-  /** Transition from the previous scene into this one. Overlaps the previous scene. */
+  /** Transition from the previous scene into this one, overlapping it. Omit for a hard cut. */
   transition: Transition.optional(),
 };
+
+/** Two colors per scene: a flat field, and one color for everything printed on it. */
+const pairing = {
+  /** A named pairing, written "field-type". Both orders of every pair exist. */
+  palette: z.enum(PAIRING_NAMES).default(DEFAULT_PAIRING),
+  /** Override the pairing's field color. */
+  field: Color.optional(),
+  /** Override the pairing's type color. */
+  color: Color.optional(),
+};
+
+/** How type arrives: already there on the cut, or sliding up from behind a short mask. */
+export const Enter = z.enum(['cut', 'mask']);
+
+const TypeSize = z.number().min(24).max(400);
+
+// ---------------------------------------------------------------- title
+
+export const TitleScene = z.strictObject({
+  ...sceneBase,
+  ...pairing,
+  type: z.literal('title'),
+  duration: PositiveSeconds,
+  /** Set large and flush left. Line breaks are kept. */
+  text: z.string().min(1).max(400),
+  anchor: z.enum(['top', 'bottom']).default('bottom'),
+  /** Largest size in px; the type shrinks from here if it has to. */
+  size: TypeSize.optional(),
+  /** A smaller line at the opposite margin. */
+  note: z.string().max(200).optional(),
+  enter: Enter.default('cut'),
+});
+
+// ---------------------------------------------------------------- list
+
+export const ListRow = z.strictObject({
+  label: z.string().min(1).max(120),
+  /** Right-aligned, in figures of equal width. */
+  value: z.string().max(24).optional(),
+});
+
+export const ListScene = z.strictObject({
+  ...sceneBase,
+  ...pairing,
+  type: z.literal('list'),
+  duration: PositiveSeconds,
+  title: z.string().min(1).max(200).optional(),
+  /** Largest title size in px. */
+  size: TypeSize.optional(),
+  rows: z.array(ListRow).min(1).max(12),
+  /** Show every row at once, or one more every `interval` seconds. */
+  reveal: z.enum(['all', 'rows']).default('all'),
+  interval: z.number().positive().max(10).default(0.4),
+  enter: Enter.default('cut'),
+});
 
 // ---------------------------------------------------------------- chat
 
@@ -43,8 +101,10 @@ export const ChatMessage = z.strictObject({
    * indicator; for "me" the text is typed into the composer. 0 disables it.
    */
   typing: Seconds.optional(),
-  /** Small caption under the bubble, e.g. "Read 9:42". */
+  /** Small line under the message, e.g. "Read 9:42". */
   receipt: z.string().max(60).optional(),
+  /** Who said it, when that isn't the contact or you. For group conversations. */
+  name: z.string().min(1).max(40).optional(),
 });
 
 export const ChatTimestamp = z.strictObject({
@@ -67,6 +127,7 @@ export const ChatColors = z.strictObject({
 
 export const ChatScene = z.strictObject({
   ...sceneBase,
+  ...pairing,
   type: z.literal('chat'),
   /** Seconds, or "auto" to end shortly after the last message lands. */
   duration: z.union([PositiveSeconds, z.literal('auto')]).default('auto'),
@@ -76,7 +137,13 @@ export const ChatScene = z.strictObject({
     initials: z.string().min(1).max(3).optional(),
     avatarColor: Color.optional(),
   }),
+  /** Name shown on your own messages. */
+  me: z.string().min(1).max(40).default('Me'),
+  /** "blocks" stacks full-width speaker blocks; "phone" draws a messaging screen. */
+  skin: z.enum(['blocks', 'phone']).default('blocks'),
+  /** Ground of the phone skin. */
   theme: z.enum(['light', 'dark']).default('light'),
+  /** Override single colors of either skin. */
   colors: ChatColors.optional(),
   /** Pause before the first message. */
   startDelay: Seconds.default(0.4),
@@ -86,6 +153,8 @@ export const ChatScene = z.strictObject({
 });
 
 // ---------------------------------------------------------------- caption
+// The first version's text card. `title` replaces it; this stays so that older
+// scene files keep their layout.
 
 export const Gradient = z.strictObject({
   from: Color,
@@ -105,11 +174,11 @@ export const CaptionScene = z.strictObject({
   size: z.number().min(24).max(260).optional(),
   weight: z.union([z.literal(400), z.literal(600), z.literal(700), z.literal(800)]).default(800),
   align: z.enum(['center', 'left']).default('center'),
-  color: Color.default('#ffffff'),
-  accent: Color.default('#facc15'),
+  color: Color.default(PINK),
+  accent: Color.default(WHITE),
   /** Words (case-insensitive, punctuation ignored) to draw in the accent color. */
   highlight: z.array(z.string().min(1)).max(40).default([]),
-  background: z.union([Color, Gradient]).default({ from: '#0f172a', to: '#312e81', angle: 135 }),
+  background: z.union([Color, Gradient]).default(GREEN),
   animation: z.enum(['fade', 'rise', 'pop', 'words']).default('rise'),
 });
 
@@ -125,28 +194,41 @@ export const KenBurnsFrame = z.strictObject({
 
 export const ImageScene = z.strictObject({
   ...sceneBase,
+  ...pairing,
   type: z.literal('image'),
   duration: PositiveSeconds,
   /** PNG or JPEG path, relative to the scene file. */
   src: z.string().min(1),
+  /** Fill the frame, or fill a band at one edge and leave the rest to the field color. */
+  window: z
+    .union([z.literal('full'), z.strictObject({ edge: z.enum(['top', 'bottom']), size: z.number().min(0.2).max(0.9) })])
+    .default('full'),
   kenBurns: z
     .strictObject({ from: KenBurnsFrame, to: KenBurnsFrame })
-    .default({ from: { scale: 1, x: 0.5, y: 0.5 }, to: { scale: 1.15, x: 0.5, y: 0.5 } }),
+    .default({ from: { scale: 1, x: 0.5, y: 0.5 }, to: { scale: 1, x: 0.5, y: 0.5 } }),
   /** Darkening overlay opacity, useful under captions. */
   dim: z.number().min(0).max(1).default(0),
   caption: z
     .strictObject({
       text: z.string().min(1).max(200),
-      position: z.enum(['top', 'center', 'bottom']).default('bottom'),
-      size: z.number().min(24).max(160).default(72),
-      color: Color.default('#ffffff'),
+      /** Within the frame, or within the field when the picture is windowed. Defaults to the edge away from the picture. */
+      position: z.enum(['top', 'center', 'bottom']).optional(),
+      /** Largest size in px. */
+      size: TypeSize.optional(),
+      /** "display" is the title face, "text" the smaller one. Windowed pictures default to display. */
+      style: z.enum(['display', 'text']).optional(),
+      /** Defaults to white on a full picture and to the type color on a field. */
+      color: Color.optional(),
+      /** Seconds after the scene starts. */
+      delay: Seconds.default(0),
+      enter: Enter.default('cut'),
     })
     .optional(),
 });
 
 // ---------------------------------------------------------------- document
 
-export const Scene = z.discriminatedUnion('type', [ChatScene, CaptionScene, ImageScene]);
+export const Scene = z.discriminatedUnion('type', [TitleScene, ImageScene, ChatScene, ListScene, CaptionScene]);
 
 export const ClipDocument = z.strictObject({
   $schema: z.string().optional(),
@@ -164,6 +246,8 @@ export type Clip = z.output<typeof ClipDocument>;
 export type ClipInput = z.input<typeof ClipDocument>;
 export type SceneSpec = z.output<typeof Scene>;
 export type SceneInput = z.input<typeof Scene>;
+export type TitleSceneSpec = z.output<typeof TitleScene>;
+export type ListSceneSpec = z.output<typeof ListScene>;
 export type ChatSceneSpec = z.output<typeof ChatScene>;
 export type ChatItemSpec = z.output<typeof ChatItem>;
 export type ChatMessageSpec = z.output<typeof ChatMessage>;

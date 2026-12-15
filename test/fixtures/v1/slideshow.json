@@ -1,5 +1,5 @@
 {
-  "$schema": "../schema/clip.schema.json",
+  "$schema": "../../../schema/clip.schema.json",
   "version": 1,
   "fps": 30,
   "background": "#000000",

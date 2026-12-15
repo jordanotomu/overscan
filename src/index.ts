@@ -15,6 +15,8 @@ export { clip, ClipBuilder, ChatBuilder } from './scene/builder.ts';
 export * from './scene/schema.ts';
 export { loadClipFile } from './node/load.ts';
 export { parseClip, validateClip, SceneValidationError, type ValidationIssue, type ValidationResult } from './scene/validate.ts';
+export { lintClip } from './scene/lint.ts';
+export { PAIRINGS, PAIRING_NAMES, contrast, type Pairing } from './design/palette.ts';
 export { compileClip, AssetError, type CompiledClip, type CompiledScene, type CompileOptions } from './compile.ts';
 export { renderFrameSvg } from './render/frame.ts';
 export { rasterize, rasterizePng } from './render/rasterize.ts';

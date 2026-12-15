@@ -1,14 +1,19 @@
 import { isChatMessage, type ChatSceneSpec } from '../../scene/schema.ts';
 import { maxLineWidth, wrapText } from '../../text/measure.ts';
+import type { ScrollEvent } from './scroll.ts';
 
-/** Pixel metrics for the chat UI. Everything scales with frame width. */
+export { scrollAt, type ScrollEvent } from './scroll.ts';
+
+/** Weight of the text face used in bubbles. */
+export const BUBBLE_FACE = 400;
+
+/** Pixel metrics for the phone skin. Everything scales with frame width. */
 export interface ChatStyle {
   scale: number;
   fontSize: number;
   lineHeight: number;
   padX: number;
   padY: number;
-  radius: number;
   maxBubbleWidth: number;
   sideMargin: number;
   /** Vertical gap between consecutive bubbles from the same sender. */
@@ -23,37 +28,36 @@ export interface ChatStyle {
   composerHeight: number;
   contentPadTop: number;
   typingWidth: number;
-  /** Seconds a bubble takes to pop in, and the scroll easing window. */
+  /** Seconds kept after the last bubble lands, and the scroll easing window. */
   popDuration: number;
   scrollDuration: number;
 }
 
 export function chatStyle(width: number): ChatStyle {
   const s = width / 1080;
-  const fontSize = 46 * s;
-  const lineHeight = 60 * s;
+  const fontSize = 68 * s;
+  const lineHeight = 76 * s;
   const padY = 22 * s;
   return {
     scale: s,
     fontSize,
     lineHeight,
-    padX: 34 * s,
+    padX: 32 * s,
     padY,
-    radius: 46 * s,
     maxBubbleWidth: width * 0.72,
-    sideMargin: 36 * s,
+    sideMargin: 54 * s,
     bubbleGap: 10 * s,
     groupGap: 30 * s,
-    timestampSize: 28 * s,
+    timestampSize: 36 * s,
     timestampHeight: 70 * s,
-    receiptSize: 26 * s,
-    receiptHeight: 40 * s,
+    receiptSize: 34 * s,
+    receiptHeight: 48 * s,
     headerHeight: 250 * s,
     composerHeight: 170 * s,
-    contentPadTop: 30 * s,
+    contentPadTop: 48 * s,
     typingWidth: 150 * s,
-    popDuration: 0.3,
-    scrollDuration: 0.35,
+    popDuration: 0.1,
+    scrollDuration: 0.2,
   };
 }
 
@@ -91,11 +95,6 @@ export interface TypingLayout {
   y: number;
 }
 
-export interface ScrollEvent {
-  time: number;
-  offset: number;
-}
-
 export interface ChatLayout {
   style: ChatStyle;
   items: (BubbleLayout | TimestampLayout)[];
@@ -125,14 +124,14 @@ export function defaultTyping(from: 'me' | 'them', text: string): number {
 /** Wrap a message and compute its bubble box (without position). */
 export function measureBubble(text: string, style: ChatStyle): { lines: string[]; width: number; height: number } {
   const inner = style.maxBubbleWidth - style.padX * 2;
-  const lines = wrapText(text, inner, style.fontSize, 400);
-  const width = Math.ceil(maxLineWidth(lines, style.fontSize, 400) + style.padX * 2);
+  const lines = wrapText(text, inner, style.fontSize, BUBBLE_FACE);
+  const width = Math.ceil(maxLineWidth(lines, style.fontSize, BUBBLE_FACE) + style.padX * 2);
   const height = Math.ceil(lines.length * style.lineHeight + style.padY * 2);
   return { lines, width: Math.max(width, Math.ceil(style.lineHeight + style.padY * 2)), height };
 }
 
 /**
- * Lay out a chat scene: schedule every item in time, place it in content
+ * Lay out a chat scene for the phone skin: schedule every item in time, place it in content
  * space, and derive the scroll events that keep the newest item in view.
  * Pure function of (scene, frame width, frame height).
  */
@@ -209,24 +208,6 @@ export function layoutChat(scene: ChatSceneSpec, width: number, height: number):
 }
 
 /** Resolve a chat scene's duration ("auto" = last item + pop + hold). */
-export function chatDuration(scene: ChatSceneSpec, layout: ChatLayout): number {
+export function chatDuration(scene: ChatSceneSpec, layout: { contentEnd: number }): number {
   return scene.duration === 'auto' ? layout.contentEnd + scene.hold : scene.duration;
-}
-
-/** Scroll offset at time t, easing between successive scroll targets. */
-export function scrollAt(events: readonly ScrollEvent[], t: number, ease: (p: number) => number, duration: number): number {
-  const at = (from: number, to: number, start: number, now: number) =>
-    duration > 0 ? from + (to - from) * ease(Math.min(1, (now - start) / duration)) : to;
-  // Each event retargets the animation from wherever the previous one had got to,
-  // so overlapping events stay continuous.
-  let base = 0;
-  let target = 0;
-  let start = 0;
-  for (const ev of events) {
-    if (ev.time > t) break;
-    base = at(base, target, start, ev.time);
-    target = ev.offset;
-    start = ev.time;
-  }
-  return at(base, target, start, t);
 }

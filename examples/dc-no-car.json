@@ -1,0 +1,54 @@
+{
+  "$schema": "../schema/clip.schema.json",
+  "version": 1,
+  "fps": 30,
+  "scenes": [
+    { "type": "title", "duration": 2, "text": "Two\ndays in\nD.C.,\nno car", "palette": "green-pink", "enter": "mask" },
+    {
+      "type": "image",
+      "duration": 2.5,
+      "src": "assets/arcade.jpg",
+      "easing": "linear",
+      "kenBurns": { "from": { "scale": 1, "x": 0.5, "y": 0.5 }, "to": { "scale": 1.08, "x": 0.5, "y": 0.55 } },
+      "caption": { "text": "Got here before\nthe trains did.", "delay": 0.25 }
+    },
+    {
+      "type": "chat",
+      "duration": 4,
+      "contact": { "name": "Maya" },
+      "me": "Jordan",
+      "palette": "green-pink",
+      "startDelay": 0.1,
+      "messages": [
+        { "from": "them", "text": "you’re walking the whole thing?" },
+        { "from": "me", "text": "it’s like two miles", "delay": 1 },
+        { "from": "them", "text": "it is not like two miles", "delay": 0.9 },
+        { "from": "me", "text": "ok I checked. it’s six", "delay": 1 }
+      ]
+    },
+    {
+      "type": "image",
+      "duration": 2.5,
+      "src": "assets/capitol.jpg",
+      "palette": "pink-green",
+      "window": { "edge": "bottom", "size": 0.61 },
+      "easing": "linear",
+      "kenBurns": { "from": { "scale": 1, "x": 0.5, "y": 0.44 }, "to": { "scale": 1.08, "x": 0.5, "y": 0.44 } },
+      "caption": { "text": "Six\nmiles" }
+    },
+    {
+      "type": "list",
+      "duration": 4,
+      "palette": "pink-green",
+      "title": "What it\ncost",
+      "reveal": "rows",
+      "interval": 0.35,
+      "rows": [
+        { "label": "Metro, 2 days", "value": "$26" },
+        { "label": "Museums", "value": "$0" },
+        { "label": "Half-smoke", "value": "$9" },
+        { "label": "New socks", "value": "$14" }
+      ]
+    }
+  ]
+}

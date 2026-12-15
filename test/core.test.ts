@@ -34,12 +34,12 @@ describe('engine core', () => {
     const doc = {
       scenes: [
         { type: 'caption', duration: 1, text: 'same frame' },
-        { type: 'image', duration: 1, src: 'assets/dusk.jpg' },
+        { type: 'image', duration: 1, src: 'assets/arcade.jpg' },
       ],
     };
     const node = await compile(doc);
-    const core = layoutClip(parseClip(doc), { image: () => ({ href: '/media/dusk.jpg', width: 1600, height: 2400 }) });
+    const core = layoutClip(parseClip(doc), { image: () => ({ href: '/media/arcade.jpg', width: 576, height: 1024 }) });
     expect(renderFrameSvg(core, 10)).toBe(renderFrameSvg(node, 10));
-    expect(renderFrameSvg(core, 40)).toContain('href="/media/dusk.jpg"');
+    expect(renderFrameSvg(core, 40)).toContain('href="/media/arcade.jpg"');
   });
 });
