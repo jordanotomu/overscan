@@ -28,6 +28,7 @@ export { DiskFrameCache, frameKey, trimCache, DEFAULT_CACHE_BYTES, type FrameCac
 export { getEasing, cubicBezier, EASING_NAMES, type EasingName, type EasingFn } from './timeline/easing.ts';
 export { buildTimeline, stateAt, TimelineError, type Timeline } from './timeline/timeline.ts';
 export { startServer, type ServerOptions, type RunningServer } from './server/server.ts';
+export { startStudio, type StudioOptions, type RunningStudio } from './studio/server.ts';
 export { JobQueue, type Job, type JobStatus } from './server/jobs.ts';
 
 /**

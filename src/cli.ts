@@ -10,6 +10,7 @@ import { loadClipFile } from './node/load.ts';
 import { lintClip } from './scene/lint.ts';
 import { SceneValidationError } from './scene/validate.ts';
 import { startServer } from './server/server.ts';
+import { startStudio } from './studio/server.ts';
 import { TimelineError } from './timeline/timeline.ts';
 
 const HELP = `clipforge - declarative scenes in, vertical MP4 out
@@ -17,6 +18,7 @@ const HELP = `clipforge - declarative scenes in, vertical MP4 out
 Usage:
   clipforge render <scene.json> -o <out.mp4> [--fps 30] [--workers N] [--preview out.gif]
                    [--cache-dir DIR | --no-cache] [--cache-max-mb 2048] [--crf 18] [--preset medium]
+  clipforge studio <scene.json> [--port 4400]      edit a scene file in the browser
   clipforge validate <scene.json>
   clipforge still <scene.json> --at <seconds> -o <frame.png>
   clipforge serve [--port 8787] [--host 127.0.0.1] [--concurrency 1] [--workers N]
@@ -64,6 +66,15 @@ function int(value: string | undefined, name: string, min = 1): number | undefin
 
 function printWarnings(clip: CompiledClip): void {
   for (const { path: at, message } of lintClip(clip)) console.error(`warning: ${at}: ${message}`);
+}
+
+/** Keep the process alive until Ctrl-C or a kill, then close cleanly. */
+function untilStopped(close: () => Promise<void>): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const stop = () => void close().then(() => resolve(0), reject);
+    process.once('SIGINT', stop);
+    process.once('SIGTERM', stop);
+  });
 }
 
 function bar(done: number, total: number, width = 28): string {
@@ -143,6 +154,23 @@ async function main(argv: string[]): Promise<number> {
       return 0;
     }
 
+    case 'studio': {
+      if (!file) throw new UsageError('studio needs a scene file (a new one is created when you save)');
+      const port = int(values.port, 'port', 0) ?? 4400;
+      const workers = int(values.workers, 'workers');
+      const studio = await startStudio({
+        file,
+        port,
+        cacheDir: values['no-cache'] ? null : (values['cache-dir'] ?? '.clipforge-cache'),
+        ...(workers && { workers }),
+      }).catch((err: unknown) => {
+        if ((err as NodeJS.ErrnoException).code === 'EADDRINUSE') throw new UsageError(`port ${port} is in use; pick another with --port`);
+        throw err;
+      });
+      console.log(`editing ${file} at ${studio.url}`);
+      return await untilStopped(() => studio.close());
+    }
+
     case 'serve': {
       const workers = int(values.workers, 'workers');
       const server = await startServer({
@@ -155,10 +183,7 @@ async function main(argv: string[]): Promise<number> {
         cacheDir: values['no-cache'] ? null : (values['cache-dir'] ?? '.clipforge-cache'),
       });
       console.log(`clipforge render service listening on ${server.url}`);
-      const stop = () => void server.close().then(() => process.exit(0));
-      process.once('SIGINT', stop);
-      process.once('SIGTERM', stop);
-      return await new Promise<number>(() => undefined);
+      return await untilStopped(() => server.close());
     }
 
     default:

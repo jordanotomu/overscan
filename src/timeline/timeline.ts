@@ -23,6 +23,12 @@ export interface Timeline {
 
 export class TimelineError extends Error {
   override name = 'TimelineError';
+  /** The scene whose transition is too long, if that is the problem. */
+  readonly scene: number | undefined;
+  constructor(message: string, scene?: number) {
+    super(message);
+    this.scene = scene;
+  }
 }
 
 /**
@@ -47,6 +53,7 @@ export function buildTimeline(scenes: readonly TimelineInput[]): Timeline {
         throw new TimelineError(
           `scenes[${index}]: transition (${d}s) is longer than the scene it overlaps ` +
             `(previous has ${prevVisibleAlone.toFixed(2)}s on its own, this one lasts ${scene.duration}s)`,
+          index,
         );
       }
       start = prev.end - d;
