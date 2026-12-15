@@ -17,25 +17,28 @@ export interface CompileOptions {
   assetRoot?: string;
 }
 
-async function loadImage(
-  src: string,
-  opts: CompileOptions,
-  digest: ReturnType<typeof createHash>,
-): Promise<ImageAsset> {
+async function readAsset(kind: string, src: string, opts: CompileOptions): Promise<{ abs: string; bytes: Buffer }> {
   const base = opts.assetRoot ?? opts.baseDir ?? process.cwd();
   const abs = path.resolve(base, src);
   if (opts.assetRoot) {
     const rel = path.relative(path.resolve(opts.assetRoot), abs);
     if (rel.startsWith('..') || path.isAbsolute(rel)) {
-      throw new AssetError(`image "${src}" resolves outside the allowed asset directory`);
+      throw new AssetError(`${kind} "${src}" resolves outside the allowed asset directory`);
     }
   }
-  let bytes: Buffer;
   try {
-    bytes = await readFile(abs);
+    return { abs, bytes: await readFile(abs) };
   } catch {
-    throw new AssetError(`image "${src}" not found (looked in ${abs})`);
+    throw new AssetError(`${kind} "${src}" not found (looked in ${abs})`);
   }
+}
+
+async function loadImage(
+  src: string,
+  opts: CompileOptions,
+  digest: ReturnType<typeof createHash>,
+): Promise<ImageAsset> {
+  const { abs, bytes } = await readAsset('image', src, opts);
   let size: { width?: number; height?: number; type?: string };
   try {
     size = imageSize(bytes);
@@ -49,11 +52,14 @@ async function loadImage(
   return { href: abs, width: size.width, height: size.height };
 }
 
-/** Read a validated clip's images from disk, then lay it out. */
+/** Read a validated clip's images and data from disk, then lay it out. */
 export async function compileClip(clip: Clip, opts: CompileOptions = {}): Promise<CompiledClip> {
   const digest = createHash('sha256');
   const images = new Map<string, ImageAsset>();
+  const data = new Map<string, string>();
   for (const spec of clip.scenes) {
+    // Data needs no digest: everything it changes is in the SVG, which is part of the cache key.
+    if (spec.type === 'chart' && !data.has(spec.data)) data.set(spec.data, (await readAsset('data file', spec.data, opts)).bytes.toString('utf8'));
     if (spec.type === 'image' && !images.has(spec.src)) images.set(spec.src, await loadImage(spec.src, opts, digest));
   }
   return layoutClip(clip, {
@@ -63,6 +69,7 @@ export async function compileClip(clip: Clip, opts: CompileOptions = {}): Promis
       if (!image) throw new AssetError(`image "${src}" was not loaded`);
       return image;
     },
+    data: (src) => data.get(src) ?? '',
     assetsDigest: digest.digest('hex').slice(0, 16),
   });
 }

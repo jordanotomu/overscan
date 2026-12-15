@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { COLORS, DEFAULT_PAIRING, PAIRING_NAMES, WHITE } from '../design/palette.ts';
+import { isTimeZone } from '../data/time.ts';
 import { isEasing } from '../timeline/easing.ts';
 
 const { green: GREEN = '', pink: PINK = '' } = COLORS;
@@ -64,6 +65,77 @@ export const TitleScene = z.strictObject({
   /** A smaller line at the opposite margin. */
   note: z.string().max(200).optional(),
   enter: Enter.default('cut'),
+});
+
+// ---------------------------------------------------------------- chart
+
+/** A time in the data: "2021-02-14T19:30-06:00", or without an offset to mean the chart's time zone. */
+const DataTime = z.string().regex(/^\d{4}(-\d\d(-\d\d([T ]\d\d:\d\d(:\d\d)?(Z|[+-]\d\d:?\d\d)?)?)?)?$/, 'expected a time like 2021-02-14T19:30');
+
+export const ChartCameraKey = z.strictObject({
+  /** Seconds into the scene. */
+  at: Seconds,
+  /** The data time the front of the line has reached by then. */
+  time: DataTime,
+  /** Hours of data across the width of the frame. */
+  span: z.number().positive().max(10_000_000),
+  /** Where the front of the line stands: 1 is the right edge. */
+  head: z.number().min(0.2).max(1).default(0.72),
+});
+
+export const ChartCaption = z.strictObject({
+  /** Appears when the line gets to this time. */
+  time: DataTime,
+  text: z.string().min(1).max(160),
+  /** Seconds to wait after that. For several captions at the place where the line stops. */
+  delay: Seconds.default(0),
+  /** Seconds on screen. Omit to stay until the next caption or the end. */
+  hold: PositiveSeconds.optional(),
+  /** "display" is large and takes the place of the number. */
+  style: z.enum(['text', 'display']).default('text'),
+});
+
+export const ChartScene = z.strictObject({
+  ...sceneBase,
+  ...pairing,
+  type: z.literal('chart'),
+  duration: PositiveSeconds,
+  /** CSV or JSON file, relative to the scene file. */
+  data: z.string().min(1),
+  /** Column with the times. Defaults to the first. */
+  x: z.string().min(1).optional(),
+  /** Column with the values. Defaults to the second. */
+  y: z.string().min(1).optional(),
+  /** IANA name, for reading times without an offset and for every label. */
+  timeZone: z.string().refine(isTimeZone, { error: 'expected a time zone name like "America/Chicago"' }).default('UTC'),
+  /** What the number is. */
+  title: z.string().max(80).optional(),
+  /** Who published the data. Shown after the title. */
+  source: z.string().max(80).optional(),
+  unit: z.string().max(12).optional(),
+  decimals: z.number().int().min(0).max(3).default(1),
+  mark: z.enum(['area', 'line']).default('area'),
+  /** Words above the plot, or inside a filled area that fills the frame. */
+  layout: z.enum(['above', 'inside']).default('above'),
+  /** Value at the bottom of the plot. Anything but 0 exaggerates change. */
+  min: z.number().default(0),
+  /** Value at the top of the plot. Defaults to just above the highest one shown. */
+  max: z.number().optional(),
+  /** Show the value at the front of the line. */
+  readout: z.boolean().default(true),
+  /** Color of words outside the filled area. Defaults to the type color. */
+  ink: Color.optional(),
+  /** A dotted line at one value. */
+  reference: z
+    .strictObject({
+      value: z.number(),
+      label: z.string().min(1).max(60).optional(),
+      /** Appears when the line gets to this time. Omit to show it from the start. */
+      from: DataTime.optional(),
+    })
+    .optional(),
+  camera: z.array(ChartCameraKey).min(1).max(60),
+  captions: z.array(ChartCaption).max(60).default([]),
 });
 
 // ---------------------------------------------------------------- list
@@ -228,7 +300,7 @@ export const ImageScene = z.strictObject({
 
 // ---------------------------------------------------------------- document
 
-export const Scene = z.discriminatedUnion('type', [TitleScene, ImageScene, ChatScene, ListScene, CaptionScene]);
+export const Scene = z.discriminatedUnion('type', [ChartScene, TitleScene, ImageScene, ChatScene, ListScene, CaptionScene]);
 
 export const ClipDocument = z.strictObject({
   $schema: z.string().optional(),
@@ -246,6 +318,7 @@ export type Clip = z.output<typeof ClipDocument>;
 export type ClipInput = z.input<typeof ClipDocument>;
 export type SceneSpec = z.output<typeof Scene>;
 export type SceneInput = z.input<typeof Scene>;
+export type ChartSceneSpec = z.output<typeof ChartScene>;
 export type TitleSceneSpec = z.output<typeof TitleScene>;
 export type ListSceneSpec = z.output<typeof ListScene>;
 export type ChatSceneSpec = z.output<typeof ChatScene>;

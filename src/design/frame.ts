@@ -37,6 +37,8 @@ export function frameGrid(width: number, height: number): FrameGrid {
   };
 }
 
+export type ChartRole = 'number' | 'unit' | 'moment' | 'caption' | 'closing';
+
 export type TypeRole = 'display' | 'heading' | 'text' | 'message' | 'row' | 'label';
 
 /** A type style from the tokens, scaled to the frame, optionally at another size. */
@@ -45,4 +47,12 @@ export function typeStyle(role: TypeRole, scale: number, size?: number): TypeSty
   return { ...t, size: (size ?? t.size) * scale, minSize: Math.min(t.minSize, size ?? t.size) * scale };
 }
 
+/** The same for the type on a chart. */
+export function chartStyle(role: ChartRole, scale: number): TypeStyle {
+  const t = T.chart[role] as TypeStyle;
+  return { ...t, size: t.size * scale, minSize: t.minSize * scale };
+}
+
 export const MASK_FRAMES = T.maskFrames;
+
+export const CHART = T.chart;

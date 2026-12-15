@@ -1,5 +1,6 @@
 import type { CompiledClip } from '../layout.ts';
 import { renderCaption } from '../scenes/caption.ts';
+import { renderChart } from '../scenes/chart/render.ts';
 import { renderBlocks } from '../scenes/chat/blocks.ts';
 import { renderPhone } from '../scenes/chat/phone.ts';
 import { renderImage } from '../scenes/image.ts';
@@ -23,6 +24,8 @@ function drawScene(clip: CompiledClip, active: ActiveScene, idPrefix: string, de
     defs,
   };
   switch (scene.type) {
+    case 'chart':
+      return renderChart({ ...base, spec: scene.spec, layout: scene.layout });
     case 'title':
       return renderTitle({ ...base, spec: scene.spec, layout: scene.layout });
     case 'image':

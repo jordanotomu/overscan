@@ -1,5 +1,6 @@
 import type {
   CaptionSceneSpec,
+  ChartSceneSpec,
   ChatSceneSpec,
   Clip,
   ImageSceneSpec,
@@ -7,7 +8,9 @@ import type {
   SceneSpec,
   TitleSceneSpec,
 } from './scene/schema.ts';
+import { SceneValidationError } from './scene/validate.ts';
 import { layoutCaption, type CaptionLayout } from './scenes/caption.ts';
+import { layoutChart, type ChartLayout } from './scenes/chart/layout.ts';
 import { layoutBlocks, type BlocksLayout } from './scenes/chat/blocks.ts';
 import { chatDuration, layoutChat } from './scenes/chat/layout.ts';
 import type { PhoneLayout } from './scenes/chat/phone.ts';
@@ -32,6 +35,7 @@ interface Compiled<Spec extends SceneSpec, Layout> {
 }
 
 export type CompiledScene =
+  | Compiled<ChartSceneSpec, ChartLayout>
   | Compiled<TitleSceneSpec, TitleLayout>
   | Compiled<ImageSceneSpec, ImageLayout>
   | Compiled<ChatSceneSpec, BlocksLayout | PhoneLayout>
@@ -59,6 +63,8 @@ export interface LayoutHost {
   fps?: number;
   /** Size and address of an image the clip refers to. Throws AssetError if there is none. */
   image: (src: string) => ImageAsset;
+  /** Text of a data file a chart refers to. Throws AssetError if there is none. */
+  data?: (src: string) => string;
   assetsDigest?: string;
 }
 
@@ -66,8 +72,15 @@ export class AssetError extends Error {
   override name = 'AssetError';
 }
 
-function layoutScene(spec: SceneSpec, width: number, height: number, host: LayoutHost): CompiledScene {
+function layoutScene(spec: SceneSpec, index: number, width: number, height: number, host: LayoutHost): CompiledScene {
   switch (spec.type) {
+    case 'chart': {
+      if (!host.data) throw new AssetError(`no way to read "${spec.data}"`);
+      const result = layoutChart(spec, host.data(spec.data), width, height);
+      // A chart can only be checked against its data here, so it reports problems the way the validator does.
+      if (!result.ok) throw new SceneValidationError(result.issues.map(({ path, message }) => ({ path: `scenes[${index}].${path}`, message })));
+      return { type: 'chart', spec, duration: spec.duration, layout: result.layout };
+    }
     case 'title':
       return { type: 'title', spec, duration: spec.duration, layout: layoutTitle(spec, width, height) };
     case 'image':
@@ -90,8 +103,8 @@ export function layoutClip(clip: Clip, host: LayoutHost): CompiledClip {
   // Cuts land on frames. Scene files store seconds, and 0.04 s at 24 fps
   // should mean one frame, not one frame and a rounding error that adds up.
   const snap = (seconds: number) => Math.max(1, Math.round(seconds * fps)) / fps;
-  const scenes = clip.scenes.map((spec): CompiledScene => {
-    const scene = layoutScene(spec, clip.width, clip.height, host);
+  const scenes = clip.scenes.map((spec, i): CompiledScene => {
+    const scene = layoutScene(spec, i, clip.width, clip.height, host);
     return { ...scene, duration: snap(scene.duration) };
   });
   const timeline = buildTimeline(

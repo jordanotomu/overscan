@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { AssetError, compileClip, type CompiledClip } from '../compile.ts';
 import { renderClip, type RenderStats } from '../render/render.ts';
-import { validateClip } from '../scene/validate.ts';
+import { SceneValidationError, validateClip } from '../scene/validate.ts';
 import { TimelineError } from '../timeline/timeline.ts';
 import { JobQueue, type Job } from './jobs.ts';
 
@@ -141,6 +141,8 @@ export async function startServer(opts: ServerOptions = {}): Promise<RunningServ
         clip = await compileClip(result.clip, { assetRoot });
       } catch (e) {
         if (e instanceof AssetError || e instanceof TimelineError) throw new HttpError(400, e.message);
+        // A chart that doesn't agree with its data.
+        if (e instanceof SceneValidationError) throw new HttpError(400, 'invalid scene', e.issues);
         throw e;
       }
       const id = randomUUID();

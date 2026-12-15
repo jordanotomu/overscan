@@ -2,6 +2,12 @@ import { contrast, resolvePairing } from '../design/palette.ts';
 import type { CompiledClip, CompiledScene } from '../layout.ts';
 import { blockColors } from '../scenes/chat/blocks.ts';
 import { phonePalette } from '../scenes/chat/phone.ts';
+import { chartStyle } from '../design/frame.ts';
+import { viewAt } from '../scenes/chart/camera.ts';
+import { captionAt, formatValue, readingTime, yOf, type ChartLayout } from '../scenes/chart/layout.ts';
+import { visibleRuns } from '../scenes/chart/render.ts';
+import { valueAt } from '../data/series.ts';
+import { advance, faceMetrics } from '../text/shape.ts';
 import { rowDelay } from '../scenes/list.ts';
 import type { Face } from '../text/fonts.ts';
 import { missingGlyphs } from '../text/shape.ts';
@@ -27,9 +33,69 @@ function checkContrast(report: Report, path: string, field: string, color: strin
   }
 }
 
-function checkScene(scene: CompiledScene, report: Report): void {
+/**
+ * Words inside a filled area have to stay on it. Steps through every frame and
+ * reports the first one where the line gets within 20px of the type.
+ */
+function checkClearance(scene: Extract<CompiledScene, { type: 'chart' }>, fps: number, report: Report): void {
+  const { spec, duration } = scene;
+  const layout: ChartLayout = scene.layout;
+  if (spec.layout !== 'inside') return;
+  const { scale, left, width } = layout.grid;
+  const room = 20 * scale;
+  const seen = new Set<string>();
+  const unit = chartStyle('unit', scale);
+  for (let f = 0; f < Math.round(duration * fps); f++) {
+    const local = f / fps;
+    const view = viewAt(layout.camera, local);
+    const caption = captionAt(layout, local, fps);
+    const value = valueAt(layout.series, view.time);
+    const boxes: { path: string; right: number; top: number }[] = [];
+    if (caption) boxes.push({ path: `captions[${caption.index}].text`, right: left + caption.block.width, top: caption.y });
+    if (spec.readout && !caption?.display && value !== null) {
+      const size = layout.numberSize;
+      const wide = advance(formatValue(value, spec.decimals), size, 'display', { tabular: true }) + (spec.unit ? 14 * scale + advance(spec.unit, unit.size, unit.face) : 0);
+      boxes.push({ path: 'readout', right: left + wide, top: layout.numberY - faceMetrics('display').capHeight * size });
+    }
+    const runs = visibleRuns(layout.series, view, width, (v) => yOf(layout, v));
+    for (const { path, right, top } of boxes) {
+      if (seen.has(path)) continue;
+      const points = runs.flat();
+      const covered = runs.some((run) => (run[0]?.[0] ?? Infinity) <= left && (run[run.length - 1]?.[0] ?? -1) >= Math.min(width, right + room * 0.5));
+      // The highest y over the box is the lowest point of the line above it. Points just outside count too.
+      const lowest = Math.max(0, ...points.filter(([x], i) => (points[i + 1]?.[0] ?? x) >= left && (points[i - 1]?.[0] ?? x) <= right).map(([, y]) => y));
+      if (covered && lowest <= top - room) continue;
+      seen.add(path);
+      report(path, `${path === 'readout' ? 'the number' : 'this'} touches the line ${local.toFixed(1)} s into the scene; use the "above" layout, or fewer words`);
+    }
+  }
+}
+
+function checkScene(scene: CompiledScene, fps: number, report: Report): void {
   const tooLong = 'does not fit the frame even at the smallest size';
   switch (scene.type) {
+    case 'chart': {
+      const { spec, layout } = scene;
+      const { field, color } = resolvePairing(spec);
+      checkContrast(report, 'color', field, color);
+      if (spec.ink) checkContrast(report, 'ink', field, spec.ink);
+      for (const key of ['title', 'source'] as const) checkText(report, key, spec[key], 'label');
+      checkText(report, 'unit', spec.unit, 700);
+      if (!spec.source) report('source', 'say who published the data');
+      if (spec.min !== 0 && spec.mark === 'area') report('min', 'a filled area that doesn’t start at 0 makes changes look bigger than they are');
+      for (const { index, start, end, block } of layout.captions) {
+        const text = spec.captions[index]?.text ?? '';
+        const at = `captions[${index}]`;
+        checkText(report, `${at}.text`, text, block.face);
+        if (!block.fits) report(`${at}.text`, tooLong);
+        if (start >= scene.duration) report(`${at}.delay`, 'appears after the scene has ended');
+        else if (end - start < readingTime(text) - 0.05) {
+          report(`${at}.text`, `on screen for ${(end - start).toFixed(1)} s; takes about ${readingTime(text).toFixed(1)} s to read`);
+        }
+      }
+      checkClearance(scene, fps, report);
+      return;
+    }
     case 'title': {
       const { spec, layout } = scene;
       checkText(report, 'text', spec.text, 'display');
@@ -113,7 +179,7 @@ function checkScene(scene: CompiledScene, report: Report): void {
 export function lintClip(clip: CompiledClip): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   clip.scenes.forEach((scene, i) => {
-    checkScene(scene, (path, message) => issues.push({ path: `scenes[${i}].${path}`, message }));
+    checkScene(scene, clip.fps, (path, message) => issues.push({ path: `scenes[${i}].${path}`, message }));
   });
   return issues;
 }

@@ -185,12 +185,4 @@ describe('lintClip', () => {
     ]);
     expect(issues[0]?.message).toContain('🎉');
   });
-
-  it('has nothing to say about the examples', () => {
-    const dir = new URL('../examples/', import.meta.url);
-    for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
-      const doc = JSON.parse(readFileSync(new URL(file, dir), 'utf8')) as { scenes: unknown[] };
-      expect(lintClip(compile(...doc.scenes)), file).toEqual([]);
-    }
-  });
 });

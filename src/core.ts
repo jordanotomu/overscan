@@ -15,3 +15,7 @@ export { EASING_NAMES, getEasing, type EasingName } from './timeline/easing.ts';
 export { FONT_FILES, setFontSource, type Face, type FontSource, type FontWeight } from './text/fonts.ts';
 export { COLORS, contrast, DEFAULT_PAIRING, PAIRING_NAMES, PAIRINGS, parseHex, resolvePairing, type Pairing } from './design/palette.ts';
 export { frameGrid } from './design/frame.ts';
+export { arrivalAt, viewAt, type Camera, type View } from './scenes/chart/camera.ts';
+export type { ChartLayout } from './scenes/chart/layout.ts';
+export { parseSeries, DataError, type Series } from './data/series.ts';
+export { formatTime, isTimeZone, momentLabel, parseTime } from './data/time.ts';
