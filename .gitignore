@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+.clipforge-cache/
+.scratch/
+examples/out/*.tmp
+*.log
+.DS_Store
