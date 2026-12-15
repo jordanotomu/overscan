@@ -5,7 +5,7 @@ import { momentLabel, rangeLabel, ticksBetween } from '../../data/time.ts';
 import type { ChartSceneSpec } from '../../scene/schema.ts';
 import { textPath, typePaths } from '../../svg/type.ts';
 import { esc, n } from '../../svg/util.ts';
-import { advance } from '../../text/shape.ts';
+import { advance, inkLeft } from '../../text/shape.ts';
 import type { SceneRenderer } from '../types.ts';
 import { viewAt, type View } from './camera.ts';
 import { captionAt, DOT, formatValue, LINE, yOf, type ChartLayout } from './layout.ts';
@@ -85,7 +85,7 @@ export const renderChart: SceneRenderer<ChartSceneSpec, ChartLayout> = ({ spec, 
     plot += `<line x1="0" x2="${n(width)}" y1="${n(y)}" y2="${n(y)}" stroke="${esc(ink)}" stroke-width="${n(4 * scale)}" stroke-dasharray="${n(4 * scale)} ${n(14 * scale)}"/>`;
     if (reference.label) {
       const label = typeStyle('label', scale);
-      words += textPath(reference.label, { x: left, y: y - 22 * scale, size: label.size, face: label.face, fill: ink });
+      words += textPath(reference.label, { x: left - inkLeft(reference.label, label.size, label.face), y: y - 36 * scale, size: label.size, face: label.face, fill: ink });
     }
   }
 
@@ -117,7 +117,7 @@ export const renderChart: SceneRenderer<ChartSceneSpec, ChartLayout> = ({ spec, 
   if (header) words += typePaths(header, left, grid.top, ink);
   const moment = chartStyle('moment', scale);
   const label = closing ? rangeLabel(Math.max(from, series.t[0] ?? from), view.time, spec.timeZone, series.step) : momentLabel(view.time, spec.timeZone, series.step);
-  words += textPath(label, { x: left, y: layout.momentY, size: moment.size, face: moment.face, fill: ink, tabular: true });
+  words += textPath(label, { x: left - inkLeft(label, moment.size, moment.face), y: layout.momentY, size: moment.size, face: moment.face, fill: ink, tabular: true });
 
   if (spec.readout && !closing) {
     const number = chartStyle('number', scale);
