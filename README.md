@@ -17,7 +17,7 @@ The photos are mine. The words, names, prices, times and distances in the exampl
 You need **Node 24 or newer** and **ffmpeg** with libx264 on your `PATH`.
 
 ```sh
-git clone <this repo> clipforge && cd clipforge
+git clone https://github.com/jordanotomu/clipforge && cd clipforge
 npm install
 npm run build
 

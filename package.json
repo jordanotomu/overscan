@@ -27,6 +27,7 @@
   ],
   "author": "Jordan Otomu",
   "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/jordanotomu/clipforge.git" },
   "type": "module",
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",
