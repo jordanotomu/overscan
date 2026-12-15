@@ -6,3 +6,6 @@ coverage/
 examples/out/*.tmp
 *.log
 .DS_Store
+test-results/
+playwright-report/
+*.partial.mp4

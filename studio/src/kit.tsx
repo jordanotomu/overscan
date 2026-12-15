@@ -1,4 +1,5 @@
 /** Every control in every state, on one page. Open /kit.html while working on the styles. */
+import './no-eval.ts';
 import { useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import tokens from '../../src/design/tokens.json' with { type: 'json' };
@@ -177,10 +178,10 @@ function Kit() {
           <Sample name="Timeline">
             <div className="kit-tracks">
               <div className="track">
-                <button className="clip scene-clip" style={{ left: 0, width: 118 }}>
+                <button className="clip scene-clip" aria-current="true" style={{ left: 0, width: 118 }}>
                   <span>Two days in D.C., no car</span>
                 </button>
-                <button className="clip scene-clip" aria-current="true" style={{ left: 119, width: 120 }}>
+                <button className="clip scene-clip" style={{ left: 119, width: 120 }}>
                   <span>Six miles</span>
                 </button>
                 <button className="clip scene-clip" style={{ left: 225, width: 130 }}>

@@ -3,7 +3,7 @@ import type { SceneInput } from '../../../src/core.ts';
 import { edit, selectMessage } from '../state/actions.ts';
 import { setIn, toSeconds } from '../state/document.ts';
 import { setState, useStudio } from '../state/store.ts';
-import { Group, NumberField, SelectField, TextField } from '../ui/fields.tsx';
+import { FieldRow, Group, NumberField, SelectField, TextField } from '../ui/fields.tsx';
 
 type Chat = Extract<SceneInput, { type: 'chat' }>;
 type List = Extract<SceneInput, { type: 'list' }>;
@@ -116,11 +116,11 @@ export function MessagesGroup({ scene, fps }: { scene: Chat; fps: number }) {
             />
             <TextField label={text ? 'Says' : 'Reads'} at={text ? `${at}.text` : `${at}.timestamp`} multiline={text} value={text ? message.text : message.timestamp} onChange={(v) => set(i, [text ? 'text' : 'timestamp'], v ?? '')} />
             {open && (
-              <NumberField label="Waits" at={`${at}.delay`} optional placeholder="Auto" value={message.delay === undefined ? undefined : Math.round(message.delay * fps)} unit="f" onChange={(v) => set(i, ['delay'], v === undefined ? undefined : toSeconds(v, fps))} />
+              <NumberField label="Waits" at={`${at}.delay`} optional placeholder="Auto" value={message.delay === undefined ? undefined : Math.round(message.delay * fps)} unit="f" per={fps} onChange={(v) => set(i, ['delay'], v === undefined ? undefined : toSeconds(v, fps))} />
             )}
             {open && text && (
               <>
-                <NumberField label="Types for" at={`${at}.typing`} optional placeholder={scene.skin === 'phone' ? 'Auto' : '0'} value={message.typing === undefined ? undefined : Math.round(message.typing * fps)} unit="f" onChange={(v) => set(i, ['typing'], v === undefined ? undefined : toSeconds(v, fps))} />
+                <NumberField label="Types for" at={`${at}.typing`} optional placeholder={scene.skin === 'phone' ? 'Auto' : '0'} value={message.typing === undefined ? undefined : Math.round(message.typing * fps)} unit="f" per={fps} onChange={(v) => set(i, ['typing'], v === undefined ? undefined : toSeconds(v, fps))} />
                 <TextField label="Receipt" at={`${at}.receipt`} placeholder="None" value={message.receipt} onChange={(v) => set(i, ['receipt'], v)} />
                 {scene.skin !== 'phone' && <TextField label="Name" at={`${at}.name`} placeholder={message.from === 'me' ? (scene.me ?? 'Me') : scene.contact.name} value={message.name} onChange={(v) => set(i, ['name'], v)} />}
               </>
@@ -159,8 +159,14 @@ export function RowsGroup({ scene }: { scene: List }) {
           onMove={(by) => change((r) => swap(r, i, i + by), i + by)}
           onRemove={() => change((r) => r.toSpliced(i, 1), Math.max(0, i - 1))}
         >
-          <TextField label="Label" at={`rows[${i}].label`} value={row.label} onChange={(v) => set(i, 'label', v ?? '')} />
-          <TextField label="Value" at={`rows[${i}].value`} placeholder="None" value={row.value} onChange={(v) => set(i, 'value', v)} />
+          <FieldRow label={`Row ${i + 1}`} at={`rows[${i}].label`} also={`rows[${i}].value`}>
+            {({ id, describedBy, invalid }) => (
+              <span className="pair row-pair">
+                <input id={id} type="text" aria-describedby={describedBy} aria-invalid={invalid} value={row.label} onChange={(e) => set(i, 'label', e.target.value)} />
+                <input type="text" aria-label={`Row ${i + 1}, value`} placeholder="None" value={row.value ?? ''} onChange={(e) => set(i, 'value', e.target.value || undefined)} />
+              </span>
+            )}
+          </FieldRow>
         </Item>
       ))}
     </Group>

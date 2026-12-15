@@ -85,7 +85,7 @@ function ListFields({ scene, set, compiled, fps }: SceneProps<'list'>) {
       <Group title="Reveal">
         <SelectField label="Rows" at="reveal" value={scene.reveal ?? 'all'} options={[['all', 'All at once'], ['rows', 'One by one']]} onChange={(v) => set(['reveal'], unless('all', v))} />
         {scene.reveal === 'rows' && (
-          <NumberField label="Every" at="interval" value={Math.round((scene.interval ?? 0.4) * fps)} unit="f" onChange={(v) => v !== undefined && set(['interval'], toSeconds(v, fps))} />
+          <NumberField label="Every" at="interval" value={Math.round((scene.interval ?? 0.4) * fps)} unit="f" per={fps} onChange={(v) => v !== undefined && set(['interval'], toSeconds(v, fps))} />
         )}
       </Group>
       <ColorGroup scene={scene} set={set} />
@@ -128,12 +128,12 @@ function ImageFields({ scene, set, compiled, fps }: SceneProps<'image'>) {
           onChange={(v) => set(['window'], v === 'full' ? undefined : { edge: v, size: window === 'full' ? 0.6 : window.size })}
         />
         {window !== 'full' && (
-          <NumberField label="Height" at="window.size" step={1} value={Math.round(window.size * 100)} unit="%" onChange={(v) => v !== undefined && set(['window', 'size'], v / 100)} />
+          <NumberField label="Height" at="window.size" step={1} value={Math.round(window.size * 100)} unit="%" per={100} onChange={(v) => v !== undefined && set(['window', 'size'], v / 100)} />
         )}
         <PairField label="Scale" at="kenBurns.to.scale" names={['start', 'end']} values={[from.scale, to.scale]} onChange={(i, v) => setMove(i === 0 ? 'from' : 'to', 'scale', v)} />
         <PairField label="Focus, start" at="kenBurns.from.x" names={['across', 'down']} values={[from.x, from.y]} onChange={(i, v) => setMove('from', i === 0 ? 'x' : 'y', v)} />
         <PairField label="Focus, end" at="kenBurns.to.x" names={['across', 'down']} values={[to.x, to.y]} onChange={(i, v) => setMove('to', i === 0 ? 'x' : 'y', v)} />
-        <NumberField label="Darken" at="dim" step={5} value={Math.round((scene.dim ?? 0) * 100)} unit="%" onChange={(v) => v !== undefined && set(['dim'], unless(0, v / 100))} />
+        <NumberField label="Darken" at="dim" step={5} value={Math.round((scene.dim ?? 0) * 100)} unit="%" per={100} onChange={(v) => v !== undefined && set(['dim'], unless(0, v / 100))} />
       </Group>
       <Group title="Text">
         <TextField
@@ -161,7 +161,7 @@ function ImageFields({ scene, set, compiled, fps }: SceneProps<'image'>) {
               onChange={(v) => setCaption('style', unless(windowed ? 'display' : 'text', v))}
             />
             <NumberField label="Size" at="caption.size" optional step={2} value={caption.size} placeholder={round(layout?.caption && layout.caption.size / layout.grid.scale)} unit="px" onChange={(v) => setCaption('size', v)} />
-            <NumberField label="Starts at" at="caption.delay" value={Math.round((caption.delay ?? 0) * fps)} unit="f" onChange={(v) => v !== undefined && setCaption('delay', unless(0, toSeconds(v, fps)))} />
+            <NumberField label="Starts at" at="caption.delay" value={Math.round((caption.delay ?? 0) * fps)} unit="f" per={fps} onChange={(v) => v !== undefined && setCaption('delay', unless(0, toSeconds(v, fps)))} />
             <SelectField label="Arrives" at="caption.enter" value={caption.enter ?? 'cut'} options={ENTER} onChange={(v) => setCaption('enter', unless('cut', v))} />
             {!windowed && <ColorField label="Color" at="caption.color" value={caption.color ?? '#F7F7F5'} onChange={(v) => setCaption('color', v)} />}
           </>
@@ -189,9 +189,9 @@ function ChatFields({ scene, set, fps }: SceneProps<'chat'>) {
       </Group>
       <MessagesGroup scene={scene} fps={fps} />
       <Group title="Pauses">
-        <NumberField label="Before" at="startDelay" value={Math.round((scene.startDelay ?? 0.4) * fps)} unit="f" onChange={(v) => v !== undefined && set(['startDelay'], toSeconds(v, fps))} />
+        <NumberField label="Before" at="startDelay" value={Math.round((scene.startDelay ?? 0.4) * fps)} unit="f" per={fps} onChange={(v) => v !== undefined && set(['startDelay'], toSeconds(v, fps))} />
         {(scene.duration ?? 'auto') === 'auto' && (
-          <NumberField label="After" at="hold" value={Math.round((scene.hold ?? 1.5) * fps)} unit="f" onChange={(v) => v !== undefined && set(['hold'], toSeconds(v, fps))} />
+          <NumberField label="After" at="hold" value={Math.round((scene.hold ?? 1.5) * fps)} unit="f" per={fps} onChange={(v) => v !== undefined && set(['hold'], toSeconds(v, fps))} />
         )}
       </Group>
       <ColorGroup scene={scene} set={set} />
@@ -249,7 +249,7 @@ function TimingGroup({ scene, index, set }: { scene: SceneInput; index: number; 
           onChange={(v) => set(['duration'], v === 'auto' ? undefined : toSeconds(length ?? 90, fps))}
         />
       )}
-      {!auto && <NumberField label="Length" at="duration" value={typed} unit="f" onChange={(v) => v !== undefined && (v >= 1 ? trimScene(index, v, `set:${index}:duration`) : set(['duration'], v))} />}
+      {!auto && <NumberField label="Length" at="duration" value={typed} unit="f" per={fps} onChange={(v) => v !== undefined && (v >= 1 ? trimScene(index, v, `set:${index}:duration`) : set(['duration'], v))} />}
       {index > 0 && (
         <SelectField
           label="Enter"
@@ -260,7 +260,7 @@ function TimingGroup({ scene, index, set }: { scene: SceneInput; index: number; 
         />
       )}
       {index > 0 && transition && (
-        <NumberField label="Over" at="transition.duration" value={Math.round((transition.duration ?? 0.4) * fps)} unit="f" onChange={(v) => v !== undefined && set(['transition', 'duration'], toSeconds(v, fps))} />
+        <NumberField label="Over" at="transition.duration" value={Math.round((transition.duration ?? 0.4) * fps)} unit="f" per={fps} onChange={(v) => v !== undefined && set(['transition', 'duration'], toSeconds(v, fps))} />
       )}
       <SelectField
         label="Easing"
@@ -350,7 +350,7 @@ function Leftovers({ issues }: { issues: ValidationIssue[] }) {
   const [shown, setShown] = useState<ValidationIssue[]>([]);
   useEffect(() => {
     const pane = ref.current?.closest('.inspector');
-    const paths = new Set([...(pane?.querySelectorAll<HTMLElement>('[data-path]') ?? [])].map((el) => el.dataset['path']));
+    const paths = new Set([...(pane?.querySelectorAll<HTMLElement>('[data-path]') ?? [])].flatMap((el) => [el.dataset['path'], el.dataset['also']]));
     const next = issues.filter((issue) => !paths.has(issue.path));
     setShown((was) => (was.length === next.length && was.every((w, i) => w === next[i]) ? was : next));
   });
@@ -378,7 +378,7 @@ export function Inspector() {
       <header className="pane-head">
         <h2>{scene ? `Scene ${index + 1}, ${KIND_NAMES[scene.type].toLowerCase()}` : 'Clip settings'}</h2>
         {scene && (
-          <button type="button" className="text-button" aria-pressed={json} onClick={() => setJson(!json)}>
+          <button type="button" className="text-button" onClick={() => setJson(!json)}>
             {json ? 'Fields' : 'JSON'}
           </button>
         )}

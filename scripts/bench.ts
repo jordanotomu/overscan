@@ -21,7 +21,7 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: { workers: { type: 'string' }, runs: { type: 'string' } },
 });
-const file = positionals[0] ?? 'examples/showcase.json';
+const file = positionals[0] ?? 'examples/dc-no-car.json';
 const cores = availableParallelism();
 const workerCounts = (values.workers ?? `1,2,4,6,8,${Math.max(1, cores - 2)}`).split(',').map(Number);
 const runs = Number(values.runs ?? 3);

@@ -18,21 +18,26 @@ interface Problem {
 }
 
 /** The validator's complaint about one field, if it has any. */
-function useProblem(at: string): { path: string; problem: Problem | undefined } {
+function useProblem(at: string, also: string | undefined, per: number): { path: string; second: string | undefined; problem: Problem | undefined } {
   const { issues, warnings, base } = useContext(IssueContext);
   const path = join(base, at);
-  const issue = issues.find((i) => i.path === path);
-  const warning = warnings.find((i) => i.path === path);
-  const text = issue?.message ?? warning?.message;
-  return { path, problem: text === undefined ? undefined : { text: plain(text), blocking: issue !== undefined } };
+  const second = also === undefined ? undefined : join(base, also);
+  const here = (i: ValidationIssue) => i.path === path || i.path === second;
+  const issue = issues.find(here);
+  const text = issue?.message ?? warnings.find(here)?.message;
+  return { path, second, problem: text === undefined ? undefined : { text: plain(text, per), blocking: issue !== undefined } };
 }
 
-/** Zod's wording, said the way the rest of the studio talks. */
-export function plain(message: string): string {
+/**
+ * Zod's wording, said the way the rest of the studio talks. `per` converts
+ * limits to the unit the field shows: 100 for percent, the frame rate for frames.
+ */
+export function plain(message: string, per = 1): string {
+  const limit = (n: string | undefined) => String(Math.round(Number(n) * per * 100) / 100);
   const small = /^Too small: expected (\w+) to (?:be|have) (>=?)(-?[\d.]+)/.exec(message);
-  if (small) return small[1] === 'string' ? 'Can’t be empty' : small[1] === 'array' ? 'Needs at least one' : `Has to be ${small[2] === '>' ? 'more than' : 'at least'} ${small[3] ?? ''}`;
+  if (small) return small[1] === 'string' ? 'Can’t be empty' : small[1] === 'array' ? 'Needs at least one' : `Has to be ${small[2] === '>' ? 'more than' : 'at least'} ${limit(small[3])}`;
   const big = /^Too big: expected (\w+) to (?:be|have) <=?(-?[\d.]+)/.exec(message);
-  if (big) return big[1] === 'string' ? `At most ${big[2] ?? ''} characters` : `Can’t be more than ${big[2] ?? ''}`;
+  if (big) return big[1] === 'string' ? `At most ${big[2] ?? ''} characters` : `Can’t be more than ${limit(big[2])}`;
   return message.charAt(0).toUpperCase() + message.slice(1);
 }
 
@@ -46,15 +51,18 @@ interface RowProps extends FieldProps {
   children: (ids: { id: string; describedBy: string | undefined; invalid: boolean }) => ReactNode;
   local?: string | undefined;
   tall?: boolean;
+  /** A second path whose problems show here too, when one row edits two values. */
+  also?: string;
+  per?: number | undefined;
 }
 
 /** Label on the left, control on the right, and any problem with the value right below it. */
-export function FieldRow({ label, at, children, local, tall }: RowProps) {
+export function FieldRow({ label, at, children, local, tall, also, per = 1 }: RowProps) {
   const id = useId();
-  const { path, problem } = useProblem(at);
+  const { path, second, problem } = useProblem(at, also, per);
   const shown = local ? { text: local, blocking: true } : problem;
   return (
-    <div className={`field${tall ? ' tall' : ''}`} data-path={path}>
+    <div className={`field${tall ? ' tall' : ''}`} data-path={path} data-also={second}>
       <label htmlFor={id}>{label}</label>
       <div className="field-control">{children({ id, describedBy: shown ? `${id}-problem` : undefined, invalid: shown?.blocking ?? false })}</div>
       {shown && (
@@ -89,6 +97,8 @@ export interface NumberInputProps {
   digits?: number;
   placeholder?: string | undefined;
   unit?: string;
+  /** Shown units per stored unit, for limits in messages. */
+  per?: number;
   /** Empty means "use the default". */
   optional?: boolean;
   onInvalid?: (message: string | undefined) => void;
@@ -148,10 +158,10 @@ export function NumberInput({ value, onChange, step = 1, digits = 0, placeholder
   );
 }
 
-export function NumberField({ label, at, ...input }: FieldProps & Omit<NumberInputProps, 'id' | 'label' | 'onInvalid'>) {
+export function NumberField({ label, at, per, ...input }: FieldProps & Omit<NumberInputProps, 'id' | 'label' | 'onInvalid'>) {
   const [local, setLocal] = useState<string>();
   return (
-    <FieldRow label={label} at={at} local={local}>
+    <FieldRow label={label} at={at} local={local} per={per}>
       {({ id, describedBy, invalid }) => <NumberInput {...input} id={id} describedBy={describedBy} invalid={invalid} onInvalid={setLocal} />}
     </FieldRow>
   );

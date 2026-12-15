@@ -4,6 +4,7 @@ import { edit, moveScene, sceneFrames, scrub, select, selectMessage, togglePlay,
 import { clock, timecode, useClock } from '../state/clock.ts';
 import { sceneName, setIn, toSeconds } from '../state/document.ts';
 import { useStudio } from '../state/store.ts';
+import { showField } from '../ui/focus.ts';
 
 const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 150, 300, 600, 900, 1800, 3600, 9000, 18000];
 const MIN_LABEL_GAP = 64;
@@ -130,6 +131,8 @@ interface Bar {
   end: number;
   text: string;
   scene: number;
+  /** Field to bring into view when the bar is clicked. */
+  field?: string;
   /** Message index, for the message track. */
   item?: number;
   /** Moves the bar's start; undefined if it can't be moved. */
@@ -149,13 +152,13 @@ function bars(clip: CompiledClip, scenes: readonly SceneInput[]): { text: Bar[];
     switch (scene.type) {
       case 'title':
       case 'caption':
-        text.push({ start, end, scene: i, text: line(scene.spec.text) });
+        text.push({ start, end, scene: i, field: 'text', text: line(scene.spec.text) });
         break;
       case 'list':
-        text.push({ start, end, scene: i, text: `${scene.spec.title ? `${line(scene.spec.title)}, ` : ''}${scene.spec.rows.length} rows` });
+        text.push({ start, end, scene: i, field: 'title', text: `${scene.spec.title ? `${line(scene.spec.title)}, ` : ''}${scene.spec.rows.length} rows` });
         break;
       case 'image': {
-        pictures.push({ start, end, scene: i, text: scene.spec.src.split('/').pop() ?? '' });
+        pictures.push({ start, end, scene: i, field: 'src', text: scene.spec.src.split('/').pop() ?? '' });
         const { caption } = scene.spec;
         if (!caption) break;
         const delay = Math.round(caption.delay * fps);
@@ -163,6 +166,7 @@ function bars(clip: CompiledClip, scenes: readonly SceneInput[]): { text: Bar[];
           start: start + delay,
           end,
           scene: i,
+          field: 'caption.text',
           text: line(caption.text),
           onDrag: (frames, key) => {
             const next = Math.max(0, Math.min(end - start - 1, Math.round(delay + frames)));
@@ -208,8 +212,15 @@ function Track({ name, kind, items, perFrame }: { name: string; kind: string; it
     <div className="track" role="group" aria-label={name}>
       {items.map((bar) => {
         const isItem = bar.item !== undefined;
-        const on = bar.scene === selected && (!isItem || bar.item === current);
-        const choose = () => (bar.item === undefined ? select(bar.scene) : selectMessage(bar.scene, bar.item));
+        // Text and pictures belong to their scene, so only messages can be the thing being edited.
+        const on = isItem && bar.scene === selected && bar.item === current;
+        const choose = () => {
+          if (bar.item !== undefined) selectMessage(bar.scene, bar.item);
+          else {
+            select(bar.scene);
+            showField(bar.field);
+          }
+        };
         return (
           <button
             key={`${bar.scene}-${bar.item ?? ''}`}
@@ -237,6 +248,7 @@ function Track({ name, kind, items, perFrame }: { name: string; kind: string; it
 
 function SceneTrack({ clip, scenes, perFrame }: { clip: CompiledClip; scenes: readonly SceneInput[]; perFrame: number }) {
   const selected = useStudio((s) => s.selected);
+  const editingItem = useStudio((s) => s.item !== null && s.doc.scenes[s.selected]?.type === 'chat');
   const [drop, setDrop] = useState<{ from: number; to: number; frame: number } | null>(null);
   const [trim, setTrim] = useState<number | null>(null);
   const spans = clip.scenes.map((_, i) => sceneFrames(clip, i));
@@ -286,7 +298,7 @@ function SceneTrack({ clip, scenes, perFrame }: { clip: CompiledClip; scenes: re
           <div key={i} className="clip-slot" style={place(start, end, perFrame)}>
             <button
               type="button"
-              className={`clip scene-clip${drop?.from === i ? ' moving' : ''}`}
+              className={`clip scene-clip${drop?.from === i ? ' moving' : ''}${i === selected && editingItem ? ' parent' : ''}`}
               aria-current={i === selected}
               aria-label={`Scene ${i + 1}, ${scene ? sceneName(scene) : ''}, ${end - start} frames`}
               onPointerDown={(e) => e.button === 0 && startMove(e, i)}

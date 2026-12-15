@@ -157,6 +157,9 @@ i {
   color: var(--color-bright);
   box-shadow: inset 0 -2px 0 var(--color-bright);
 }
+.text-button.notice-text {
+  color: var(--color-notice);
+}
 .text-button:disabled {
   color: var(--color-disabled);
   background: none;
@@ -363,6 +366,9 @@ i {
   outline: 1px solid var(--color-outline);
   outline-offset: -1px;
 }
+.scene[aria-current='true'] .dim {
+  color: var(--color-text);
+}
 .scene:focus-visible {
   outline: 2px solid var(--color-outline);
   outline-offset: -2px;
@@ -564,6 +570,12 @@ i {
   grid-template-columns: 1fr 1fr;
   gap: 4px;
 }
+.pair.row-pair {
+  grid-template-columns: minmax(0, 1fr) 64px;
+}
+.row-pair input:last-child {
+  text-align: right;
+}
 
 .color {
   display: grid;
@@ -649,8 +661,8 @@ i {
 
 .json {
   min-height: 280px;
-  white-space: pre;
-  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .field:has(.json) {
   grid-template-columns: minmax(0, 1fr);
@@ -757,7 +769,7 @@ i {
   bottom: 3px;
   display: flex;
   align-items: center;
-  padding: 0 6px;
+  container-type: inline-size;
   overflow: hidden;
   white-space: nowrap;
   text-align: left;
@@ -769,9 +781,15 @@ i {
   width: 100%;
 }
 .clip > span {
+  padding: 0 6px;
   overflow: hidden;
   text-overflow: ellipsis;
   position: relative;
+}
+@container (max-width: 25px) {
+  .clip > span {
+    display: none;
+  }
 }
 .scene-clip {
   background: var(--color-clip-scene);
@@ -798,6 +816,10 @@ i {
 .clip[aria-current='true'] {
   outline: 1px solid var(--color-outline);
   z-index: 1;
+}
+/* A message inside this scene is being edited, so the outline is on the message. */
+.clip.parent {
+  outline: 0;
 }
 .clip:focus-visible {
   outline: 2px solid var(--color-outline);

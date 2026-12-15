@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/', 'coverage/', '.clipforge-cache/', '.scratch/', 'examples/out/'] },
+  { ignores: ['dist/', 'coverage/', '.clipforge-cache/', '.scratch/', 'examples/out/', 'test-results/', 'playwright-report/'] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {

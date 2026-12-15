@@ -1,6 +1,13 @@
 import { select } from '../state/actions.ts';
 import { getState, setState } from '../state/store.ts';
 
+/** Scroll the inspector to one of the selected scene's fields, without taking the keyboard. */
+export function showField(at: string | undefined): void {
+  if (!at) return;
+  const path = `scenes[${getState().selected}].${at}`;
+  requestAnimationFrame(() => document.querySelector(`[data-path="${path}"]`)?.scrollIntoView({ block: 'nearest' }));
+}
+
 /** Select the scene a validation message is about and put the cursor in the field. */
 export function focusProblem(path: string): void {
   const scene = /^scenes\[(\d+)\]/.exec(path);

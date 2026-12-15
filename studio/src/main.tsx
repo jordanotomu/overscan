@@ -1,6 +1,6 @@
+import './no-eval.ts';
 import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { z } from 'zod';
 import { Inspector } from './panes/Inspector.tsx';
 import { SceneList } from './panes/SceneList.tsx';
 import { Shortcuts } from './panes/Shortcuts.tsx';
@@ -12,9 +12,6 @@ import { getState, useStudio } from './state/store.ts';
 import { installShortcuts } from './ui/keyboard.ts';
 import 'virtual:tokens.css';
 import './styles.css';
-
-// The page's content security policy forbids eval, which zod would otherwise try for speed.
-z.config({ jitless: true });
 
 function Studio() {
   const status = useStudio((s) => s.status);
