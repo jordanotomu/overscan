@@ -1,4 +1,4 @@
-import { duplicateScene, moveScene, nudgeLength, redo, removeScene, save, scrub, select, step, togglePlay, undo } from '../state/actions.ts';
+import { duplicateScene, moveScene, nudgeLength, redo, removePart, removeScene, save, scrub, select, step, togglePlay, undo } from '../state/actions.ts';
 import { clock } from '../state/clock.ts';
 import { getState, setState } from '../state/store.ts';
 import { showShortcuts } from '../panes/Shortcuts.tsx';
@@ -30,7 +30,7 @@ function handle(e: KeyboardEvent): boolean {
   }
   if (typing(e.target)) return false;
 
-  const { selected, doc, guides, timelineZoom } = getState();
+  const { selected, item, doc, guides, timelineZoom } = getState();
   if (e.altKey) {
     if (key === 'ArrowUp') moveScene(selected, selected - 1);
     else if (key === 'ArrowDown') moveScene(selected, selected + 1);
@@ -84,7 +84,9 @@ function handle(e: KeyboardEvent): boolean {
       return true;
     case 'Backspace':
     case 'Delete':
-      removeScene();
+      // With part of a chart selected, that is what Delete means.
+      if (item !== null && doc.scenes[selected]?.type === 'chart') removePart();
+      else removeScene();
       return true;
     case 'g':
       setState({ guides: !guides });

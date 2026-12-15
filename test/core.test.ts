@@ -35,11 +35,13 @@ describe('engine core', () => {
       scenes: [
         { type: 'caption', duration: 1, text: 'same frame' },
         { type: 'image', duration: 1, src: 'assets/arcade.jpg' },
+        { type: 'chart', duration: 1, data: '../test/fixtures/data/week.csv', camera: [{ at: 0, time: '2024-01-03', span: 72 }] },
       ],
     };
     const node = await compile(doc);
-    const core = layoutClip(parseClip(doc), { image: () => ({ href: '/media/arcade.jpg', width: 576, height: 1024 }) });
+    const core = layoutClip(parseClip(doc), { image: () => ({ href: '/media/arcade.jpg', width: 576, height: 1024 }), data: () => readFileSync(new URL('fixtures/data/week.csv', import.meta.url), 'utf8') });
     expect(renderFrameSvg(core, 10)).toBe(renderFrameSvg(node, 10));
+    expect(renderFrameSvg(core, 70)).toBe(renderFrameSvg(node, 70));
     expect(renderFrameSvg(core, 40)).toContain('href="/media/arcade.jpg"');
   });
 });

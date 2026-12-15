@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { example, expect, repo, test } from './fixtures.ts';
+import { blackout, example, expect, repo, test } from './fixtures.ts';
 
 const scene = (page: Page, n: number) => page.locator('.scenes .scene').nth(n - 1);
 const field = (page: Page, label: string) => page.locator('.inspector').getByLabel(label, { exact: true });
@@ -161,19 +161,19 @@ test('scrubs, trims, reorders and retimes on the timeline', async ({ page, studi
 });
 
 test('adds, duplicates and deletes scenes of every kind', async ({ page, studio }) => {
-  for (const kind of ['Title', 'Picture', 'Chat', 'List']) {
+  for (const kind of ['Chart', 'Title', 'Picture', 'Chat', 'List']) {
     await page.locator('.scenes').getByRole('button', { name: 'Add' }).click();
-    await page.getByRole('menuitem', { name: kind }).click();
+    await page.getByRole('menuitem', { name: kind, exact: true }).click();
     await expect(page.locator('.scenes [aria-current="true"]')).toContainText(kind);
     await expect(page.getByRole('button', { name: /problem/ })).toHaveCount(0);
   }
-  await expect(page.locator('.scenes .scene')).toHaveCount(9);
+  await expect(page.locator('.scenes .scene')).toHaveCount(10);
   await page.getByRole('button', { name: 'Add row' }).click();
   await expect(page.getByLabel('Row 3', { exact: true }).first()).toBeVisible();
   await page.locator('.scenes [aria-current="true"]').click();
   await page.keyboard.press('ControlOrMeta+d');
-  await expect(page.locator('.scenes .scene')).toHaveCount(10);
-  for (let i = 0; i < 10; i++) await page.keyboard.press('Delete');
+  await expect(page.locator('.scenes .scene')).toHaveCount(11);
+  for (let i = 0; i < 11; i++) await page.keyboard.press('Delete');
   await expect(page.getByText('No scenes yet')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Render MP4' })).toBeDisabled();
   await page.keyboard.press('ControlOrMeta+z');
@@ -232,6 +232,81 @@ test('menus work from the keyboard', async ({ page, studio }) => {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'View' })).toBeFocused();
+});
+
+test.describe('charts', () => {
+  test.use({ doc: [blackout(), { option: true }] });
+  interface Chart {
+    camera: { at: number; time: string }[];
+    captions: { time: string; text: string; delay?: number }[];
+  }
+  const chart = (studio: { read: () => { scenes: unknown[] } }) => studio.read().scenes[0] as Chart;
+  const perFrame = async (page: Page) => ((await center(page, '.clip-slot', 0)).width + 1) / 780;
+
+  test('drags camera moves and captions, and keeps captions on their data', async ({ page, studio }) => {
+    const before = chart(studio);
+    const px = await perFrame(page);
+    const move = must(await page.locator('.camera-clip').nth(2).boundingBox());
+    await drag(page, { x: move.x + 5, y: move.y + 8 }, px * 30);
+    await expect(field(page, 'By frame')).toHaveValue(/^27[567]$/);
+
+    // Past its neighbor: it stops one frame short.
+    const second = must(await page.locator('.camera-clip').nth(1).boundingBox());
+    await drag(page, { x: second.x + 5, y: second.y + 8 }, px * 400);
+    await expect(field(page, 'By frame')).toHaveValue(/^27[456]$/);
+    await page.keyboard.press('ControlOrMeta+z');
+
+    const caption = must(await page.locator('.text-clip').nth(3).boundingBox());
+    await drag(page, { x: caption.x + 5, y: caption.y + 8 }, px * 15);
+    // The last caption sits where the line has stopped, so dragging it changes how long it waits.
+    const last = must(await page.locator('.text-clip').nth(5).boundingBox());
+    await drag(page, { x: last.x + 5, y: last.y + 8 }, px * 15);
+    await expect(field(page, 'Waits')).toHaveValue(/^13[456]$/);
+
+    await page.keyboard.press('ControlOrMeta+s');
+    await expect(page.getByText('Saved')).toBeVisible();
+    const after = chart(studio);
+    expect(after.camera[2]?.at).toBeCloseTo(9.2, 1);
+    expect(after.camera[2]?.time).toBe(before.camera[2]?.time);
+    expect(Date.parse(after.captions[3]?.time ?? '')).toBeGreaterThan(Date.parse(before.captions[3]?.time ?? ''));
+    expect(after.captions[5]?.time).toBe(before.captions[5]?.time);
+  });
+
+  test('adds and removes a caption and a camera move at the playhead', async ({ page, studio }) => {
+    const ruler = must(await page.locator('.ruler').boundingBox());
+    const px = await perFrame(page);
+    await page.mouse.click(ruler.x + px * 420.5, ruler.y + 8);
+    const before = await picture(page);
+    await page.getByRole('button', { name: 'Add move at playhead' }).click();
+    await expect(page.locator('.camera-clip')).toHaveCount(7);
+    await expect(field(page, 'By frame')).toHaveValue('420');
+    await page.locator('.camera-clip[aria-current="true"]').click();
+    await page.keyboard.press('Delete');
+    await expect(page.locator('.camera-clip')).toHaveCount(6);
+    await expect(scene(page, 1)).toBeVisible();
+    await expect.poll(() => picture(page)).toBe(before);
+
+    await page.getByRole('button', { name: 'Add caption at playhead' }).click();
+    await page.locator('.item.open textarea').fill('Still off');
+    await page.keyboard.press('ControlOrMeta+s');
+    await expect(page.getByText('Saved')).toBeVisible();
+    expect(chart(studio).captions[6]).toMatchObject({ text: 'Still off' });
+  });
+
+  test('shows problems with the data and the times on their own fields', async ({ page, studio }) => {
+    expect(studio).toBeTruthy();
+    await page.locator('.camera-clip').nth(1).click();
+    await page.locator('.item.open').getByLabel('Gets to').fill('2021-03-01T00:00');
+    await expect(page.locator('[data-path="scenes[0].camera[1].time"] .problem')).toContainText('Outside the data');
+    await expect(page.getByRole('button', { name: 'Render MP4' })).toBeDisabled();
+    await page.keyboard.press('ControlOrMeta+z');
+    await field(page, 'File').selectOption('data/eclipse-2024.csv');
+    await page.getByRole('button', { name: /^\d+ problem/ }).click();
+    await expect(page.locator('.inspector :focus')).toHaveAttribute('aria-invalid', 'true');
+    await field(page, 'File').selectOption('data/blackout-2021.csv');
+    await expect(page.getByRole('button', { name: /^\d+ problem/ })).toHaveCount(0);
+    expect(await audit(page)).toEqual([]);
+  });
 });
 
 const audit = async (page: Page) => {

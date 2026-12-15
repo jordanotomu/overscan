@@ -21,19 +21,20 @@ const swap = <T,>(items: T[], i: number, j: number): T[] => {
   return a === undefined || b === undefined ? items : items.with(i, b).with(j, a);
 };
 
-interface ItemProps {
+export interface ItemProps {
   index: number;
   count: number;
   open: boolean;
   label: string;
   onOpen: () => void;
-  onMove: (by: 1 | -1) => void;
+  /** Missing where the order follows from the times. */
+  onMove?: (by: 1 | -1) => void;
   onRemove: () => void;
   children: ReactNode;
 }
 
-/** One message or row. Its buttons show while it is selected. */
-function Item({ index, count, open, label, onOpen, onMove, onRemove, children }: ItemProps) {
+/** One message, row, camera move or caption. Its buttons show while it is selected. */
+export function Item({ index, count, open, label, onOpen, onMove, onRemove, children }: ItemProps) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (open) ref.current?.scrollIntoView({ block: 'nearest' });
@@ -43,12 +44,16 @@ function Item({ index, count, open, label, onOpen, onMove, onRemove, children }:
       {children}
       {open && (
         <div className="item-actions">
-          <button type="button" className="text-button" disabled={index === 0} onClick={() => onMove(-1)}>
-            Up
-          </button>
-          <button type="button" className="text-button" disabled={index === count - 1} onClick={() => onMove(1)}>
-            Down
-          </button>
+          {onMove && (
+            <>
+              <button type="button" className="text-button" disabled={index === 0} onClick={() => onMove(-1)}>
+                Up
+              </button>
+              <button type="button" className="text-button" disabled={index === count - 1} onClick={() => onMove(1)}>
+                Down
+              </button>
+            </>
+          )}
           <button type="button" className="text-button" disabled={count === 1} onClick={onRemove}>
             Delete
           </button>

@@ -2,11 +2,13 @@ import { createHash, randomBytes } from 'node:crypto';
 import { readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { imageSize } from 'image-size';
-import type { ProjectImage } from './api.ts';
+import type { ProjectData, ProjectImage } from './api.ts';
 
 const IMAGE = /\.(?:png|jpe?g)$/i;
 const MAX_DEPTH = 4;
 const MAX_IMAGES = 500;
+const MAX_DATA = 100;
+const MAX_DATA_BYTES = 2 * 1024 * 1024;
 
 export const revisionOf = (text: string): string => createHash('sha256').update(text).digest('hex').slice(0, 16);
 
@@ -44,34 +46,51 @@ export async function writeAtomic(file: string, text: string): Promise<void> {
 
 const isHidden = (name: string) => name.startsWith('.') || name === 'node_modules' || name === 'dist';
 
-/** PNG and JPEG files a scene in `root` can use, with their sizes. */
-export async function listImages(root: string): Promise<ProjectImage[]> {
-  const out: ProjectImage[] = [];
-  const visit = async (dir: string, depth: number): Promise<void> => {
+/** Visit every file in `root` that matches, in name order, until `visit` says it has enough. */
+async function walk(root: string, pattern: RegExp, visit: (file: string, src: string) => Promise<boolean>): Promise<void> {
+  const enter = async (dir: string, depth: number): Promise<boolean> => {
     const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
     entries.sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
-      if (out.length >= MAX_IMAGES) return;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (depth < MAX_DEPTH && !isHidden(entry.name)) await visit(full, depth + 1);
-      } else if (entry.isFile() && IMAGE.test(entry.name)) {
-        try {
-          const size = imageSize(await readFile(full));
-          if (size.type !== 'png' && size.type !== 'jpg') continue;
-          const { mtimeMs } = await stat(full);
-          out.push({
-            src: path.relative(root, full).split(path.sep).join('/'),
-            width: size.width,
-            height: size.height,
-            version: Math.round(mtimeMs).toString(36),
-          });
-        } catch {
-          // Not an image after all; leave it out.
-        }
+        if (depth < MAX_DEPTH && !isHidden(entry.name) && !(await enter(full, depth + 1))) return false;
+      } else if (entry.isFile() && pattern.test(entry.name)) {
+        if (!(await visit(full, path.relative(root, full).split(path.sep).join('/')))) return false;
       }
     }
+    return true;
   };
-  await visit(root, 0);
+  await enter(root, 0);
+}
+
+/** PNG and JPEG files a scene in `root` can use, with their sizes. */
+export async function listImages(root: string): Promise<ProjectImage[]> {
+  const out: ProjectImage[] = [];
+  await walk(root, IMAGE, async (file, src) => {
+    try {
+      const size = imageSize(await readFile(file));
+      if (size.type === 'png' || size.type === 'jpg') {
+        const { mtimeMs } = await stat(file);
+        out.push({ src, width: size.width, height: size.height, version: Math.round(mtimeMs).toString(36) });
+      }
+    } catch {
+      // Not an image after all; leave it out.
+    }
+    return out.length < MAX_IMAGES;
+  });
+  return out;
+}
+
+/** CSV files, and JSON files that hold a list. Their text goes to the page, which lays charts out itself. */
+export async function listData(root: string): Promise<ProjectData[]> {
+  const out: ProjectData[] = [];
+  await walk(root, /\.(?:csv|json)$/i, async (file, src) => {
+    const { size } = await stat(file);
+    if (size > MAX_DATA_BYTES) return true;
+    const text = await readFile(file, 'utf8');
+    if (/\.csv$/i.test(file) || text.trimStart().startsWith('[')) out.push({ src, text });
+    return out.length < MAX_DATA;
+  });
   return out;
 }

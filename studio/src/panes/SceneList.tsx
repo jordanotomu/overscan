@@ -7,7 +7,9 @@ import { MenuButton, type MenuEntry } from '../ui/Menu.tsx';
 
 export const useAddEntries = (): MenuEntry[] => {
   const hasImages = useStudio((s) => s.images.length > 0);
+  const hasData = useStudio((s) => s.data.length > 0);
   return [
+    { label: hasData ? 'Chart' : 'Chart (no CSV in this folder)', run: () => addScene('chart'), disabled: !hasData },
     { label: 'Title', run: () => addScene('title') },
     { label: hasImages ? 'Picture' : 'Picture (no PNG or JPEG in this folder)', run: () => addScene('image'), disabled: !hasImages },
     { label: 'Chat', run: () => addScene('chat') },

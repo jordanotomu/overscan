@@ -14,7 +14,25 @@ const messages = [
 ];
 
 /** One scene of each kind, and the frame (from the scene's start) to compare. */
+const chart = {
+  type: 'chart',
+  duration: 1,
+  data: 'data/blackout-2021.csv',
+  timeZone: 'America/Chicago',
+  title: 'Electricity use in Texas',
+  source: 'ERCOT',
+  unit: 'GW',
+  reference: { value: 69.692, label: 'Sunday' },
+  captions: [{ time: '2021-02-15T00:00', text: 'A caption' }],
+  camera: [
+    { at: 0, time: '2021-02-15T00:00', span: 20 },
+    { at: 1, time: '2021-02-16T00:00', span: 60, head: 0.9 },
+  ],
+};
 const KINDS: { name: string; at: number; scene: Record<string, unknown> }[] = [
+  { name: 'chart', at: 14, scene: chart },
+  { name: 'chart, words inside', at: 14, scene: { ...chart, layout: 'inside', field: '#000000', color: '#FFC61A', ink: '#FFFFFF' } },
+  { name: 'chart, line', at: 14, scene: { ...chart, mark: 'line' } },
   { name: 'title', at: 29, scene: { type: 'title', duration: 1, text: 'Two\ndays in\nD.C.' } },
   { name: 'title behind its mask', at: 2, scene: { type: 'title', duration: 1, text: 'Two\ndays', enter: 'mask' } },
   { name: 'picture', at: 15, scene: { type: 'image', duration: 1, src: 'assets/arcade.jpg', dim: 0.2, caption: { text: 'Union Station' }, kenBurns: { from: {}, to: { scale: 1.2 } } } },

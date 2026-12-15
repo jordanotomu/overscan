@@ -18,6 +18,8 @@ beforeAll(async () => {
   mkdirSync(path.join(folder, 'assets'), { recursive: true });
   writeFileSync(file, JSON.stringify(doc));
   writeFileSync(path.join(root, 'secret.txt'), 'secret');
+  writeFileSync(path.join(folder, 'load.csv'), 'time,gw\n2021,1\n');
+  writeFileSync(path.join(folder, 'pairs.json'), '[[2021, 1], [2022, 2]]');
   const photo = new URL('../examples/assets/capitol.jpg', import.meta.url).pathname;
   copyFileSync(photo, path.join(folder, 'assets/capitol.jpg'));
   copyFileSync(photo, path.join(root, 'outside.jpg'));
@@ -53,6 +55,10 @@ const project = async () => JSON.parse((await send('GET', '/api/project')).text)
 describe('studio server', () => {
   it('listens on the loopback address', () => {
     expect(new URL(studio.url).hostname).toBe('127.0.0.1');
+  });
+
+  it('lists data files, but not scene files', async () => {
+    expect((await project()).data.map((d) => d.src)).toEqual(['load.csv', 'pairs.json']);
   });
 
   it('serves the document and the images that really are in the folder', async () => {

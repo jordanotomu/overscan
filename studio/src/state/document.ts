@@ -1,5 +1,10 @@
 import {
   AssetError,
+  columnsOf,
+  formatTime,
+  HOUR,
+  parseSeries,
+  SceneValidationError,
   layoutClip,
   lintClip,
   TimelineError,
@@ -9,7 +14,7 @@ import {
   type SceneInput,
   type ValidationIssue,
 } from '../../../src/core.ts';
-import type { ProjectImage } from '../../../src/studio/api.ts';
+import type { ProjectData, ProjectImage } from '../../../src/studio/api.ts';
 
 export type Path = readonly (string | number)[];
 
@@ -42,14 +47,17 @@ export const mediaUrl = (image: ProjectImage): string =>
   `/media/${image.src.split('/').map(encodeURIComponent).join('/')}?v=${image.version}`;
 
 /** Run the engine's own validation and layout over a document, as `overscan validate` would. */
-export function evaluate(doc: ClipInput, images: readonly ProjectImage[]): Evaluation {
+export function evaluate(doc: ClipInput, images: readonly ProjectImage[], data: readonly ProjectData[] = []): Evaluation {
   const result = validateClip(doc);
   if (!result.ok) return { issues: result.issues, warnings: [] };
   const bySrc = new Map(images.map((image) => [image.src, image]));
   const find = (src: string) => bySrc.get(src.replace(/^\.\//, ''));
-  const missing = result.clip.scenes.flatMap((scene, i) =>
-    scene.type === 'image' && !find(scene.src) ? [{ path: `scenes[${i}].src`, message: `no PNG or JPEG called "${scene.src}" in this folder` }] : [],
-  );
+  const findData = (src: string) => data.find((file) => file.src === src.replace(/^\.\//, ''));
+  const missing = result.clip.scenes.flatMap((scene, i) => {
+    if (scene.type === 'image' && !find(scene.src)) return [{ path: `scenes[${i}].src`, message: `no PNG or JPEG called "${scene.src}" in this folder` }];
+    if (scene.type === 'chart' && !findData(scene.data)) return [{ path: `scenes[${i}].data`, message: `no CSV or JSON called "${scene.data}" in this folder` }];
+    return [];
+  });
   if (missing.length > 0) return { issues: missing, warnings: [] };
   try {
     const clip = layoutClip(result.clip, {
@@ -58,9 +66,11 @@ export function evaluate(doc: ClipInput, images: readonly ProjectImage[]): Evalu
         if (!image) throw new AssetError(`image "${src}" not found`);
         return { href: mediaUrl(image), width: image.width, height: image.height };
       },
+      data: (src) => findData(src)?.text ?? '',
     });
     return { clip, issues: [], warnings: lintClip(clip) };
   } catch (err) {
+    if (err instanceof SceneValidationError) return { issues: err.issues, warnings: [] };
     if (err instanceof TimelineError && err.scene !== undefined) {
       return { issues: [{ path: `scenes[${err.scene}].transition.duration`, message: 'longer than one of the scenes it joins' }], warnings: [] };
     }
@@ -82,12 +92,15 @@ export function sceneName(scene: SceneInput): string {
       const names = new Set(scene.messages.flatMap((m) => ('from' in m ? [m.name ?? (m.from === 'me' ? (scene.me ?? 'Me') : scene.contact.name)] : [])));
       return [...names].join(', ') || scene.contact.name;
     }
+    case 'chart':
+      return scene.title ?? (scene.data.split('/').pop() ?? scene.data);
     case 'list':
       return scene.title ? firstLine(scene.title) : `${scene.rows.length} rows`;
   }
 }
 
 export const KIND_NAMES: Record<SceneInput['type'], string> = {
+  chart: 'Chart',
   title: 'Title',
   image: 'Picture',
   chat: 'Chat',
@@ -98,10 +111,41 @@ export const KIND_NAMES: Record<SceneInput['type'], string> = {
 /** Seconds as stored in the file. Layout snaps to frames, so three decimals are exact enough at any rate. */
 export const toSeconds = (frames: number, fps: number): number => Math.round((frames / fps) * 1000) / 1000;
 
+export type SceneKind = Exclude<SceneInput['type'], 'caption'>;
+
+/** A chart that already moves: follow the line through most of the data, then pull back to all of it. */
+function newChart(file: ProjectData | undefined): Extract<SceneInput, { type: 'chart' }> {
+  const at = (t: number) => formatTime(t, 'UTC');
+  let [first, last] = [0, HOUR];
+  try {
+    const { t } = parseSeries(file?.text ?? '', { zone: 'UTC' });
+    [first, last] = [t[0] ?? first, t[t.length - 1] ?? last];
+  } catch {
+    // The problem shows on the new scene's fields.
+  }
+  const length = last - first;
+  const hours = (ms: number) => Math.max(0.1, Math.round((ms / HOUR) * 10) / 10);
+  // Whole minutes inside the data, whatever its first and last seconds are.
+  const point = (share: number) => at(Math.floor((first + length * share) / 60_000) * 60_000);
+  return {
+    type: 'chart',
+    duration: 10,
+    data: file?.src ?? '',
+    title: columnsOf(file?.text ?? '')[1] ?? 'Value',
+    camera: [
+      { at: 0, time: point(0.3), span: hours(length * 0.35) },
+      { at: 6, time: point(0.9), span: hours(length * 0.35) },
+      { at: 7.5, time: at(last), span: hours(length), head: 1 },
+    ],
+  };
+}
+
 /** A new scene that already looks like something, in the colors of the one before it. */
-export function newScene(kind: 'title' | 'image' | 'chat' | 'list', after: SceneInput | undefined, images: readonly ProjectImage[]): SceneInput {
+export function newScene(kind: SceneKind, after: SceneInput | undefined, images: readonly ProjectImage[], data: readonly ProjectData[]): SceneInput {
   const palette = after && 'palette' in after && after.palette ? { palette: after.palette } : {};
   switch (kind) {
+    case 'chart':
+      return { ...newChart(data[0]), ...palette };
     case 'title':
       return { type: 'title', duration: 2, text: 'New title', ...palette };
     case 'image':

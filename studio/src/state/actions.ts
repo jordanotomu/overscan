@@ -1,9 +1,9 @@
-import { FONT_FILES, setFontSource, stateAt, type ClipInput, type CompiledClip, type SceneInput } from '../../../src/core.ts';
+import { arrivalAt, FONT_FILES, formatTime, setFontSource, stateAt, viewAt, type ClipInput, type CompiledClip, type SceneInput } from '../../../src/core.ts';
 import type { RenderJob } from '../../../src/studio/api.ts';
 import { api, RequestError } from './api.ts';
 import { clock } from './clock.ts';
 import { evaluate, newScene, setIn, toSeconds, type Path } from './document.ts';
-import { getState, setState, type Snapshot, type StudioState } from './store.ts';
+import { getState, setState, type ChartPart, type Snapshot, type StudioState } from './store.ts';
 
 const HISTORY = 200;
 /** Edits with the same key this close together undo as one. */
@@ -13,8 +13,8 @@ let lastEdit = { key: '', time: 0 };
 
 /** Adopt a document: validate it, lay it out, and keep the old preview if that fails. */
 function withDoc(doc: ClipInput, patch: Partial<StudioState> = {}): void {
-  const { images } = { ...getState(), ...patch };
-  const { clip, issues, warnings } = evaluate(doc, images);
+  const { images, data } = { ...getState(), ...patch };
+  const { clip, issues, warnings } = evaluate(doc, images, data);
   const selected = Math.min(patch.selected ?? getState().selected, doc.scenes.length - 1);
   setState({ ...patch, doc, issues, warnings, selected, ...(clip && { clip }) });
   if (clip) clock.configure({ total: clip.totalFrames, fps: clip.fps });
@@ -108,6 +108,96 @@ export function selectMessage(scene: number, index: number): void {
   clock.seek(sceneFrames(clip, scene).start + Math.round(at * clip.fps));
 }
 
+// ---------------------------------------------------------------- charts
+
+type Chart = Extract<SceneInput, { type: 'chart' }>;
+type ChartItem = Chart['camera'][number] | NonNullable<Chart['captions']>[number];
+
+const chartAt = (index: number) => {
+  const { clip, doc } = getState();
+  const compiled = clip?.scenes[index];
+  const scene = doc.scenes[index];
+  return clip && compiled?.type === 'chart' && scene?.type === 'chart' ? { clip, scene, layout: compiled.layout, spec: compiled.spec } : undefined;
+};
+
+/** Select a camera move or a caption, and go to the frame it happens on. */
+export function selectPart(scene: number, part: ChartPart, item: number): void {
+  setState({ selected: scene, part, item });
+  const chart = chartAt(scene);
+  const at = part === 'camera' ? chart?.scene.camera[item]?.at : chart?.layout.captions.find((c) => c.index === item)?.start;
+  if (!chart || at === undefined) return;
+  clock.stop();
+  clock.seek(sceneFrames(chart.clip, scene).start + Math.round(at * chart.clip.fps));
+}
+
+export function editPart(scene: number, part: ChartPart, change: (items: ChartItem[]) => ChartItem[], item: number | null, key = ''): void {
+  edit((doc) => setIn(doc, ['scenes', scene, part], change(((doc.scenes[scene] as Chart)[part] ?? []))), { item, key });
+  setState({ part });
+}
+
+/** Have a camera move finish at another moment, between its neighbors. */
+export function moveCameraKey(scene: number, i: number, frame: number, key: string): void {
+  const chart = chartAt(scene);
+  if (!chart) return;
+  const { fps } = chart.clip;
+  const at = (k: number) => chart.scene.camera[k]?.at;
+  const low = i === 0 ? 0 : Math.round((at(i - 1) ?? 0) * fps) + 1;
+  const high = Math.round((at(i + 1) ?? chart.spec.duration + 1 / fps) * fps) - 1;
+  editPart(scene, 'camera', (keys) => setIn(keys, [i, 'at'], toSeconds(Math.max(low, Math.min(high, Math.round(frame))), fps)), i, key);
+}
+
+/**
+ * Have a caption appear at another frame. It stays pinned to the data, so this
+ * changes its time to wherever the line is by then. Where the line stands
+ * still, the rest becomes a delay.
+ */
+export function moveCaption(scene: number, i: number, frame: number, key: string): void {
+  const chart = chartAt(scene);
+  if (!chart) return;
+  const { layout, spec, clip } = chart;
+  const s = Math.max(0, Math.min(Math.round(spec.duration * clip.fps) - 1, Math.round(frame))) / clip.fps;
+  const time = viewAt(layout.camera, s).time;
+  const arrival = arrivalAt(layout.camera, time) ?? s;
+  const delay = s - arrival > 1.5 / clip.fps ? Math.round((s - arrival) * 1000) / 1000 : undefined;
+  // Back to a round number of seconds in the data; the camera covers far more than that in a frame.
+  const { time: first } = viewAt(layout.camera, 0);
+  const round = Math.max(first, Math.round(time / 1000) * 1000);
+  const pinned = arrivalAt(layout.camera, round) === undefined ? time : round;
+  editPart(scene, 'captions', (captions) => setIn(setIn(captions, [i, 'time'], formatTime(pinned, spec.timeZone)), [i, 'delay'], delay), i, key);
+}
+
+/** Add a camera move or a caption where the playhead is. */
+export function addPart(scene: number, part: ChartPart): void {
+  const chart = chartAt(scene);
+  if (!chart) return;
+  const { clip, spec, layout } = chart;
+  const from = sceneFrames(clip, scene);
+  const frame = Math.max(0, Math.min(from.end - from.start - 1, clock.get().frame - from.start));
+  const at = toSeconds(frame, clip.fps);
+  if (part === 'captions') {
+    const count = chart.scene.captions?.length ?? 0;
+    editPart(scene, part, (items) => [...items, { time: spec.camera[0]?.time ?? '', text: 'New caption', hold: 2.5 }], count);
+    moveCaption(scene, count, frame, '');
+    return;
+  }
+  const view = viewAt(layout.camera, frame / clip.fps);
+  const index = spec.camera.filter((k) => k.at < at).length;
+  if (spec.camera[index]?.at === at) {
+    selectPart(scene, part, index);
+    return;
+  }
+  const round = (v: number, by: number) => Math.round(v * by) / by;
+  const key = { at, time: formatTime(Math.floor(view.time / 1000) * 1000, spec.timeZone), span: round(view.span / 3_600_000, 10), head: round(view.head, 100) };
+  editPart(scene, part, (items) => items.toSpliced(index, 0, key), index);
+}
+
+export function removePart(): void {
+  const { selected, part, item } = getState();
+  const chart = chartAt(selected);
+  if (!chart || !part || item === null || (part === 'camera' && chart.scene.camera.length < 2)) return;
+  editPart(selected, part, (items) => items.toSpliced(item, 1), null);
+}
+
 // ---------------------------------------------------------------- scenes
 
 export function setField(scene: number, path: Path, value: unknown): void {
@@ -130,9 +220,9 @@ function reveal(index: number): void {
 }
 
 export function addScene(kind: Parameters<typeof newScene>[0]): void {
-  const { doc, selected, images } = getState();
+  const { doc, selected, images, data } = getState();
   const index = Math.max(0, selected) + (doc.scenes.length > 0 ? 1 : 0);
-  edit((d) => insertAt(d, index, newScene(kind, d.scenes[index - 1], images)), { selected: index, item: null });
+  edit((d) => insertAt(d, index, newScene(kind, d.scenes[index - 1], images, data)), { selected: index, item: null });
   reveal(index);
 }
 
@@ -198,8 +288,8 @@ export async function load(): Promise<void> {
   setState({ status: 'loading', failure: undefined });
   try {
     const [project] = await Promise.all([api.project(), loadFonts()]);
-    const { name, folder, images, doc, revision } = project;
-    withDoc(doc, { status: 'ready', name, folder, images, revision, savedDoc: revision ? doc : null, past: [], future: [], selected: 0, item: null, notice: null });
+    const { name, folder, images, data, doc, revision } = project;
+    withDoc(doc, { status: 'ready', name, folder, images, data, revision, savedDoc: revision ? doc : null, past: [], future: [], selected: 0, item: null, notice: null });
     document.title = name;
     const { clip } = getState();
     if (clip) clock.seek(posterFrame(clip, 0));
@@ -211,8 +301,8 @@ export async function load(): Promise<void> {
 /** Throw away local edits and read the file again. Keeps the selection. */
 export async function reloadFromDisk(): Promise<void> {
   try {
-    const { doc, revision, images } = await api.project();
-    withDoc(doc, { revision, images, savedDoc: revision ? doc : null, past: [], future: [], item: null, notice: null });
+    const { doc, revision, images, data } = await api.project();
+    withDoc(doc, { revision, images, data, savedDoc: revision ? doc : null, past: [], future: [], item: null, notice: null });
   } catch (err) {
     const issue = err instanceof RequestError ? err.issues[0] : undefined;
     setState({ notice: { text: asMessage(err) + (issue ? `: ${issue.path} ${issue.message}` : '') } });
@@ -253,17 +343,17 @@ export async function save(force = false): Promise<boolean> {
   }
 }
 
-/** On returning to the window: pick up new pictures, and edits made to the file elsewhere. */
+/** On returning to the window: pick up new pictures and data, and edits made to the file elsewhere. */
 export async function refresh(): Promise<void> {
   const before = getState();
   if (before.status !== 'ready' || before.saving) return;
   try {
-    const { doc, revision, images } = await api.project();
+    const { doc, revision, images, data } = await api.project();
     const now = getState();
     if (now.doc !== before.doc || now.saving) return;
     const changed = revision !== now.revision && revision !== '';
-    if (changed && !isDirty(now)) withDoc(doc, { revision, images, savedDoc: doc, past: [], future: [], item: null });
-    else if (JSON.stringify(images) !== JSON.stringify(now.images)) withDoc(now.doc, { images });
+    if (changed && !isDirty(now)) withDoc(doc, { revision, images, data, savedDoc: doc, past: [], future: [], item: null });
+    else if (JSON.stringify([images, data]) !== JSON.stringify([now.images, now.data])) withDoc(now.doc, { images, data });
   } catch {
     // Saving will say so if the server is really gone.
   }

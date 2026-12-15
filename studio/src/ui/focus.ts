@@ -15,6 +15,8 @@ export function focusProblem(path: string): void {
   if (getState().selected !== target) select(target);
   const item = /^scenes\[\d+\]\.(?:messages|rows)\[(\d+)\]/.exec(path);
   if (item) setState({ item: Number(item[1]) });
+  const part = /^scenes\[\d+\]\.(camera|captions)\[(\d+)\]/.exec(path);
+  if (part) setState({ part: part[1] as 'camera' | 'captions', item: Number(part[2]) });
   // The inspector has to draw the scene first.
   requestAnimationFrame(() => {
     document.querySelector<HTMLElement>(`[data-path="${path}"] :is(input, textarea, select, button)`)?.focus();

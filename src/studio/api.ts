@@ -11,6 +11,12 @@ export interface ProjectImage {
   version: string;
 }
 
+export interface ProjectData {
+  /** Path relative to the scene file, as written in `data`. */
+  src: string;
+  text: string;
+}
+
 export interface Project {
   /** File name of the scene file. */
   name: string;
@@ -20,6 +26,8 @@ export interface Project {
   /** Hash of the file on disk, or "" if it hasn't been saved yet. */
   revision: string;
   images: ProjectImage[];
+  /** CSV and JSON files a chart can use. */
+  data: ProjectData[];
 }
 
 export interface SaveRequest {

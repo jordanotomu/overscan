@@ -684,6 +684,9 @@ i {
   -webkit-user-select: none;
 }
 .track-labels {
+  /* Room for the scrollbar of an enlarged timeline. */
+  min-height: 190px;
+  padding-bottom: 14px;
   border-right: 1px solid var(--color-well);
 }
 .tracks {
@@ -803,6 +806,9 @@ i {
 }
 .picture-clip {
   background: var(--color-clip-picture);
+}
+.camera-clip {
+  background: var(--color-clip-camera);
 }
 .message-clip {
   background: var(--color-clip-message);

@@ -1,11 +1,13 @@
 import { useSyncExternalStore } from 'react';
 import type { ClipInput, CompiledClip, ValidationIssue } from '../../../src/core.ts';
-import type { ProjectImage, RenderJob } from '../../../src/studio/api.ts';
+import type { ProjectData, ProjectImage, RenderJob } from '../../../src/studio/api.ts';
 
 export interface Snapshot {
   doc: ClipInput;
   selected: number;
 }
+
+export type ChartPart = 'camera' | 'captions';
 
 export interface Notice {
   text: string;
@@ -18,6 +20,7 @@ export interface StudioState {
   name: string;
   folder: string;
   images: ProjectImage[];
+  data: ProjectData[];
 
   doc: ClipInput;
   /** The document as it is on disk. Compared by identity to tell whether there is anything to save. */
@@ -34,8 +37,10 @@ export interface StudioState {
 
   /** Selected scene, or -1 for the clip's own settings. */
   selected: number;
-  /** Selected message or row inside the scene. */
+  /** Selected message, row, camera move or caption inside the scene. */
   item: number | null;
+  /** Which of a chart's two lists `item` counts in. */
+  part: ChartPart | null;
 
   guides: boolean;
   /** Preview scale; 0 fits the window. */
@@ -54,6 +59,7 @@ let state: StudioState = {
   name: '',
   folder: '',
   images: [],
+  data: [],
   doc: EMPTY,
   savedDoc: null,
   revision: '',
@@ -65,6 +71,7 @@ let state: StudioState = {
   warnings: [],
   selected: 0,
   item: null,
+  part: null,
   guides: true,
   zoom: 0,
   timelineZoom: 1,

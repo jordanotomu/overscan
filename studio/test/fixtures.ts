@@ -20,6 +20,7 @@ async function start(doc: unknown): Promise<Studio & { stop: () => Promise<void>
   const folder = mkdtempSync(path.join(tmpdir(), 'overscan-e2e-'));
   mkdirSync(path.join(folder, 'assets'));
   cpSync(path.join(repo, 'examples/assets'), path.join(folder, 'assets'), { recursive: true });
+  cpSync(path.join(repo, 'examples/data'), path.join(folder, 'data'), { recursive: true });
   const file = path.join(folder, 'clip.json');
   const write = (value: unknown) => writeFileSync(file, JSON.stringify(value, null, 2));
   write(doc);
@@ -73,3 +74,6 @@ export const test = base.extend<{ doc: unknown; studio: Studio }>({
 });
 
 export { expect };
+
+export const blackout = (): { scenes: Record<string, unknown>[] } =>
+  JSON.parse(readFileSync(path.join(repo, 'examples/blackout.json'), 'utf8')) as { scenes: Record<string, unknown>[] };

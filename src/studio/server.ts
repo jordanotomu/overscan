@@ -13,7 +13,7 @@ import { SceneValidationError, validateClip } from '../scene/validate.ts';
 import { JobQueue, type Job } from '../server/jobs.ts';
 import { FONT_FILES } from '../text/fonts.ts';
 import type { ApiError, Project, RenderJob, SaveRequest, SaveResult } from './api.ts';
-import { listImages, resolveInside, revisionOf, writeAtomic } from './files.ts';
+import { listData, listImages, resolveInside, revisionOf, writeAtomic } from './files.ts';
 import { formatDocument } from './format.ts';
 
 export interface StudioOptions {
@@ -95,7 +95,7 @@ interface RenderPayload {
 
 /**
  * Serve the editor for one scene file on 127.0.0.1.
- *   GET    /api/project        the document, its revision and the folder's images
+ *   GET    /api/project        the document, its revision, and the folder's images and data
  *   PUT    /api/project        save; 409 if the file changed since `base`
  *   POST   /api/render         render the saved file to an MP4 beside it
  *   GET    /api/render/:id     progress
@@ -169,6 +169,7 @@ export async function startStudio(opts: StudioOptions): Promise<RunningStudio> {
       doc: text === undefined ? STARTER : (JSON.parse(text) as ClipInput),
       revision: text === undefined ? '' : revisionOf(text),
       images: await listImages(folder),
+      data: await listData(folder),
     };
   };
 

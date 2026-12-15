@@ -11,6 +11,7 @@ import { replaceScene, sceneFrames, setClipField, setField, trimScene } from '..
 import { KIND_NAMES, toSeconds, type Path } from '../state/document.ts';
 import { useStudio } from '../state/store.ts';
 import { ColorField, FieldRow, Group, IssueContext, NumberField, PairField, PairingField, SelectField, TextField } from '../ui/fields.tsx';
+import { ChartFields } from './chart.tsx';
 import { MessagesGroup, RowsGroup } from './items.tsx';
 
 type Of<K extends SceneInput['type']> = Extract<SceneInput, { type: K }>;
@@ -31,9 +32,9 @@ const ENTER = [
 const round = (v: number | undefined) => (v === undefined ? undefined : String(Math.round(v)));
 
 /** Drop a value that equals the default, so it doesn't clutter the file. */
-const unless = <T,>(fallback: T, v: T): T | undefined => (v === fallback ? undefined : v);
+export const unless = <T,>(fallback: T, v: T): T | undefined => (v === fallback ? undefined : v);
 
-function ColorGroup({ scene, set }: { scene: Of<'title' | 'image' | 'chat' | 'list'>; set: (path: Path, value: unknown) => void }) {
+export function ColorGroup({ scene, set }: { scene: Of<'chart' | 'title' | 'image' | 'chat' | 'list'>; set: (path: Path, value: unknown) => void }) {
   const palette = scene.palette ?? DEFAULT_PAIRING;
   const { field, color } = resolvePairing({ palette, field: scene.field, color: scene.color });
   const index = useStudio((s) => s.selected);
@@ -262,13 +263,14 @@ function TimingGroup({ scene, index, set }: { scene: SceneInput; index: number; 
       {index > 0 && transition && (
         <NumberField label="Over" at="transition.duration" value={Math.round((transition.duration ?? 0.4) * fps)} unit="f" per={fps} onChange={(v) => v !== undefined && set(['transition', 'duration'], toSeconds(v, fps))} />
       )}
-      <SelectField
+      {/* A chart's camera has its own curve. */}
+      {scene.type !== 'chart' && <SelectField
         label="Easing"
         at="easing"
         value={easing}
         options={EASINGS.some(([name]) => name === easing) ? EASINGS : [[easing, easing], ...EASINGS]}
         onChange={(v) => set(['easing'], unless('easeOutCubic', v))}
-      />
+      />}
     </Group>
   );
 }
@@ -280,6 +282,7 @@ function SceneFields({ scene, index }: { scene: SceneInput; index: number }) {
   const props = { set, fps, compiled: compiled?.type === scene.type ? compiled : undefined };
   return (
     <>
+      {scene.type === 'chart' && <ChartFields {...props} scene={scene} />}
       {scene.type === 'title' && <TitleFields {...props} scene={scene} />}
       {scene.type === 'image' && <ImageFields {...props} scene={scene} />}
       {scene.type === 'chat' && <ChatFields {...props} scene={scene} />}

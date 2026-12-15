@@ -144,6 +144,16 @@ describe('HTTP render service', () => {
     expect(((await res.json()) as { error: string }).error).toMatch(/outside the allowed asset directory/);
   });
 
+  it('rejects data paths that escape it, and charts that disagree with their data', async () => {
+    const chart = (data: string, time: string) => ({ scenes: [{ type: 'chart', duration: 1, data, camera: [{ at: 0, time, span: 10 }] }] });
+    const outside = await post(chart('../package.json', '2024'));
+    expect(outside.status).toBe(400);
+    expect(((await outside.json()) as { error: string }).error).toMatch(/outside the allowed asset directory/);
+    const wrong = await post(chart('data/blackout-2021.csv', '2024'));
+    expect(wrong.status).toBe(400);
+    expect(((await wrong.json()) as { details: { path: string }[] }).details[0]?.path).toBe('scenes[0].camera[0].time');
+  });
+
   it('cancels a running job via DELETE', async () => {
     const res = await post({ fps: 30, scenes: [{ type: 'caption', duration: 20, text: 'long job' }] });
     const { id } = (await res.json()) as { id: string };

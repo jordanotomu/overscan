@@ -62,6 +62,15 @@ function parseJson(text: string): Table {
   return { columns, rows: list.map((row) => columns.map((c) => (row as Record<string, Cell>)[c])), where };
 }
 
+/** Column names of a data file, or none if it can't be read. */
+export function columnsOf(text: string): string[] {
+  try {
+    return (/^\s*[[{]/.test(text) ? parseJson(text) : parseCsv(text)).columns;
+  } catch {
+    return [];
+  }
+}
+
 const MISSING = new Set(['', 'na', 'n/a', 'nan', 'null', '-']);
 
 /** Read a data file into a series. Throws DataError naming the line that is wrong. */

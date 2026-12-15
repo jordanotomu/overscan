@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import type { CompiledClip, SceneInput } from '../../../src/core.ts';
-import { edit, moveScene, sceneFrames, scrub, select, selectMessage, togglePlay, trimScene } from '../state/actions.ts';
+import { momentLabel, parseTime, type CompiledClip, type SceneInput } from '../../../src/core.ts';
+import { edit, moveCameraKey, moveCaption, moveScene, sceneFrames, scrub, select, selectMessage, selectPart, togglePlay, trimScene } from '../state/actions.ts';
 import { clock, timecode, useClock } from '../state/clock.ts';
 import { sceneName, setIn, toSeconds } from '../state/document.ts';
-import { useStudio } from '../state/store.ts';
+import { useStudio, type ChartPart } from '../state/store.ts';
 import { showField } from '../ui/focus.ts';
 
 const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 150, 300, 600, 900, 1800, 3600, 9000, 18000];
@@ -133,13 +133,23 @@ interface Bar {
   scene: number;
   /** Field to bring into view when the bar is clicked. */
   field?: string;
-  /** Message index, for the message track. */
+  /** Index of a message, camera move or caption. */
   item?: number;
+  /** Which list of a chart `item` counts in. */
+  part?: ChartPart;
   /** Moves the bar's start; undefined if it can't be moved. */
   onDrag?: (frames: number, key: string) => void;
 }
 
-function bars(clip: CompiledClip, scenes: readonly SceneInput[]): { text: Bar[]; pictures: Bar[]; messages: Bar[] } {
+interface Bars {
+  text: Bar[];
+  camera: Bar[];
+  pictures: Bar[];
+  messages: Bar[];
+}
+
+function bars(clip: CompiledClip, scenes: readonly SceneInput[]): Bars {
+  const camera: Bar[] = [];
   const text: Bar[] = [];
   const pictures: Bar[] = [];
   const messages: Bar[] = [];
@@ -150,6 +160,36 @@ function bars(clip: CompiledClip, scenes: readonly SceneInput[]): { text: Bar[];
     if (source?.type !== scene.type) return;
     const line = (s: string) => s.replace(/\s*\n\s*/g, ' ');
     switch (scene.type) {
+      case 'chart': {
+        const { spec, layout } = scene;
+        for (const { index, start: from, end: to } of layout.captions) {
+          const at = Math.round(from * fps);
+          if (start + at >= end) continue;
+          text.push({
+            start: start + at,
+            end: Math.min(end, start + Math.round(to * fps)),
+            scene: i,
+            part: 'captions',
+            item: index,
+            text: line(spec.captions[index]?.text ?? ''),
+            onDrag: (frames, key) => moveCaption(i, index, at + frames, key),
+          });
+        }
+        spec.camera.forEach((move, k) => {
+          const at = Math.round(move.at * fps);
+          const next = spec.camera[k + 1];
+          camera.push({
+            start: start + at,
+            end: next ? start + Math.round(next.at * fps) : end,
+            scene: i,
+            part: 'camera',
+            item: k,
+            text: momentLabel(parseTime(move.time, spec.timeZone), spec.timeZone, layout.series.step),
+            onDrag: (frames, key) => moveCameraKey(i, k, at + frames, key),
+          });
+        });
+        break;
+      }
       case 'title':
       case 'caption':
         text.push({ start, end, scene: i, field: 'text', text: line(scene.spec.text) });
@@ -200,7 +240,7 @@ function bars(clip: CompiledClip, scenes: readonly SceneInput[]): { text: Bar[];
       }
     }
   });
-  return { text, pictures, messages };
+  return { text, camera, pictures, messages };
 }
 
 const place = (start: number, end: number, perFrame: number): CSSProperties => ({ left: start * perFrame, width: Math.max(2, (end - start) * perFrame - 1) });
@@ -208,14 +248,16 @@ const place = (start: number, end: number, perFrame: number): CSSProperties => (
 function Track({ name, kind, items, perFrame }: { name: string; kind: string; items: Bar[]; perFrame: number }) {
   const selected = useStudio((s) => s.selected);
   const current = useStudio((s) => s.item);
+  const part = useStudio((s) => s.part);
   return (
     <div className="track" role="group" aria-label={name}>
       {items.map((bar) => {
         const isItem = bar.item !== undefined;
         // Text and pictures belong to their scene, so only messages can be the thing being edited.
-        const on = isItem && bar.scene === selected && bar.item === current;
+        const on = isItem && bar.scene === selected && bar.item === current && (!bar.part || bar.part === part);
         const choose = () => {
-          if (bar.item !== undefined) selectMessage(bar.scene, bar.item);
+          if (bar.item !== undefined && bar.part) selectPart(bar.scene, bar.part, bar.item);
+          else if (bar.item !== undefined) selectMessage(bar.scene, bar.item);
           else {
             select(bar.scene);
             showField(bar.field);
@@ -223,7 +265,7 @@ function Track({ name, kind, items, perFrame }: { name: string; kind: string; it
         };
         return (
           <button
-            key={`${bar.scene}-${bar.item ?? ''}`}
+            key={`${bar.scene}-${bar.part ?? ''}-${bar.item ?? ''}`}
             type="button"
             tabIndex={-1}
             className={`clip ${kind}${bar.onDrag ? ' movable' : ''}`}
@@ -248,7 +290,7 @@ function Track({ name, kind, items, perFrame }: { name: string; kind: string; it
 
 function SceneTrack({ clip, scenes, perFrame }: { clip: CompiledClip; scenes: readonly SceneInput[]; perFrame: number }) {
   const selected = useStudio((s) => s.selected);
-  const editingItem = useStudio((s) => s.item !== null && s.doc.scenes[s.selected]?.type === 'chat');
+  const editingItem = useStudio((s) => s.item !== null && (s.doc.scenes[s.selected]?.type === 'chat' || s.doc.scenes[s.selected]?.type === 'chart'));
   const [drop, setDrop] = useState<{ from: number; to: number; frame: number } | null>(null);
   const [trim, setTrim] = useState<number | null>(null);
   const spans = clip.scenes.map((_, i) => sceneFrames(clip, i));
@@ -334,7 +376,15 @@ export function Timeline() {
   const total = clip?.totalFrames ?? 1;
   // Leave a little room past the end to drag the last scene longer.
   const perFrame = Math.max(0.01, ((width - 48) / total) * zoom);
-  const tracks = useMemo(() => (clip ? bars(clip, scenes) : { text: [], pictures: [], messages: [] }), [clip, scenes]);
+  const tracks = useMemo(() => (clip ? bars(clip, scenes) : { text: [], camera: [], pictures: [], messages: [] }), [clip, scenes]);
+
+  // Only the tracks this clip uses.
+  const shown = [
+    { name: 'Text', kind: 'text-clip', items: tracks.text },
+    { name: 'Camera', kind: 'camera-clip', items: tracks.camera },
+    { name: 'Pictures', kind: 'picture-clip', items: tracks.pictures },
+    { name: 'Messages', kind: 'message-clip', items: tracks.messages },
+  ].filter(({ name, items }) => name === 'Text' || items.length > 0);
 
   // Keep the playhead in view when the scale changes.
   useLayoutEffect(() => {
@@ -364,7 +414,8 @@ export function Timeline() {
       <div className="track-labels">
         <Transport />
         <div className="ruler-label" />
-        {['Scenes', 'Text', 'Pictures', 'Messages'].map((name) => (
+        <div className="track-label">Scenes</div>
+        {shown.map(({ name }) => (
           <div key={name} className="track-label">
             {name}
           </div>
@@ -378,9 +429,9 @@ export function Timeline() {
               <Ruler total={total} perFrame={perFrame} />
             </div>
             {clip && <SceneTrack clip={clip} scenes={scenes} perFrame={perFrame} />}
-            <Track name="Text" kind="text-clip" items={tracks.text} perFrame={perFrame} />
-            <Track name="Pictures" kind="picture-clip" items={tracks.pictures} perFrame={perFrame} />
-            <Track name="Messages" kind="message-clip" items={tracks.messages} perFrame={perFrame} />
+            {shown.map((track) => (
+              <Track key={track.name} {...track} perFrame={perFrame} />
+            ))}
             <Playhead perFrame={perFrame} scroller={scroller} />
           </div>
         </div>
