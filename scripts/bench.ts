@@ -23,8 +23,8 @@ const { values, positionals } = parseArgs({
 });
 const file = positionals[0] ?? 'examples/showcase.json';
 const cores = availableParallelism();
-const workerCounts = (values.workers ?? `1,2,4,8,${cores - 1}`).split(',').map(Number);
-const runs = Number(values.runs ?? 2);
+const workerCounts = (values.workers ?? `1,2,4,6,8,${Math.max(1, cores - 2)}`).split(',').map(Number);
+const runs = Number(values.runs ?? 3);
 
 const clip = await compileClip(await loadClipFile(file), { baseDir: path.dirname(path.resolve(file)) });
 const scratch = mkdtempSync(path.join(tmpdir(), 'clipforge-bench-'));

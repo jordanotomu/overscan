@@ -21,7 +21,7 @@
       "messages": [
         { "timestamp": "Today 11:08 PM" },
         { "from": "them", "text": "did the render finish??" },
-        { "from": "me", "text": "450 frames, rendered in parallel across 10 worker threads" },
+        { "from": "me", "text": "yep, every frame rendered in parallel on worker threads" },
         { "from": "them", "text": "wait, from a JSON file?" },
         { "from": "me", "text": "json → svg → pixels → mp4. no browser involved", "receipt": "Delivered" },
         { "from": "them", "text": "ok that is actually really cool" }
