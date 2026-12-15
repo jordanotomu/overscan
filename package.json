@@ -1,7 +1,7 @@
 {
   "name": "clipforge",
   "version": "0.1.0",
-  "description": "Programmatic short-form video engine: declarative scenes in, vertical 1080x1920 MP4 out.",
+  "description": "Short-form video engine and local editor: scenes in JSON or TypeScript, vertical MP4 out.",
   "scripts": {
     "build": "tsc -p tsconfig.build.json && vite build studio",
     "typecheck": "tsc --noEmit && tsc --noEmit -p studio && tsc --noEmit -p studio/test",

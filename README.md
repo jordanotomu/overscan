@@ -1,48 +1,70 @@
 # clipforge
 
-**A programmatic short-form video engine: describe scenes in JSON or TypeScript, get a vertical 1080×1920 MP4.**
+A short-form video engine and a local editor for it. Describe scenes in JSON or TypeScript, get a vertical 1080×1920 MP4.
 
-<p align="center">
-  <img src="docs/demo.gif" alt="clipforge demo: caption card, chat scene, Ken Burns image, word-by-word caption" width="300">
-</p>
+<p align="center"><img src="docs/demo.gif" alt="A 15-second clip: a title, two photos, a chat and a list of costs, joined by hard cuts" width="288"></p>
 
-<p align="center"><img src="docs/frames.jpg" alt="Stills from the three example scenes" width="100%"></p>
+That is [`examples/dc-no-car.json`](examples/dc-no-car.json), 54 lines of JSON ([MP4](examples/out/dc-no-car.mp4)).
 
-The GIF above is a preview of [`examples/showcase.json`](examples/showcase.json), rendered by clipforge itself ([full-quality MP4](examples/out/showcase.mp4)).
+![A title, a full-bleed photo, a chat, a windowed photo and a list](docs/stills-dc-no-car.jpg)
 
-- **Declarative scenes:** chat conversations, bold caption cards and Ken Burns image slides, joined by fade, slide, zoom or wipe transitions. Every scene has its own duration and easing.
-- **No browser, no canvas:** each frame is an SVG string, rasterized by [resvg](https://github.com/linebender/resvg) and streamed into `ffmpeg` as raw RGBA.
-- **Parallel and incremental:** frames render on a `worker_threads` pool and are reassembled in order. A content-addressed cache skips frames that haven't changed since the last render.
-- **Deterministic:** bundled fonts, no system font lookup, and fixed number formatting. The same scene gives the same pixels on any machine.
-- **Three ways to use it:** a CLI, a typed builder API, and an HTTP render service with a job queue.
+![Stills from the other two examples: last-train.json and attempt-five.json](docs/stills-more.jpg)
+
+The photos are mine. The words, names, prices, times and distances in the examples are sample content.
 
 ## Quickstart
 
-Requirements: **Node 24+** (developed on Node 26) and **ffmpeg** on your `PATH` (built with libx264).
+You need **Node 24 or newer** and **ffmpeg** with libx264 on your `PATH`.
 
 ```sh
 git clone <this repo> clipforge && cd clipforge
 npm install
 npm run build
 
-node dist/cli.js render examples/showcase.json -o showcase.mp4 --preview showcase.gif
-# [############################] 560/560 frames  172 fps
-# wrote showcase.mp4: 560 frames (18.67s) in 3.25s = 172.3 fps [8 workers, cache 0 hit / 461 miss, 99 repeats]
+node dist/cli.js render examples/dc-no-car.json -o out.mp4
+node dist/cli.js studio examples/dc-no-car.json     # then open http://127.0.0.1:4400
 ```
 
-`npm link` puts a `clipforge` command on your PATH. While developing you can skip the build: Node runs the TypeScript sources directly (`node src/cli.ts ...`).
+`npm link` puts a `clipforge` command on your `PATH`.
 
-### CLI
+## The studio
+
+![The studio: scene list, preview, inspector and timeline](docs/studio.png)
+
+`clipforge studio clip.json` edits one scene file in the browser. If the file doesn't exist, the first save creates it.
+
+- The preview isn't a lookalike. The page runs the engine's own layout and frame code and shows the SVG that an export rasterizes. A test compares the two for every kind of scene.
+- Drag on the timeline to scrub, trim a scene, reorder scenes, or move a message or caption in time.
+- A problem shows on the field that caused it. Until it is fixed, the preview keeps the last good version and saving is off.
+- **Render MP4** saves first, then renders the saved file to an MP4 beside it with the same code as `clipforge render`. Cancelling keeps the previous MP4.
+- If the file changes on disk while you have unsaved edits, the studio asks before overwriting it.
+- Pictures come from the scene file's folder. Put PNG or JPEG files there and they appear in the File menu of a picture scene.
+
+| keys | |
+|---|---|
+| Space | play or pause |
+| J, K, L | backwards, stop, forwards; press again to double the speed |
+| ← → | one frame; with Shift, ten |
+| ↑ ↓ | previous or next scene; with Alt, move the scene |
+| [ ] | make the scene a frame shorter or longer |
+| ⌘Z, ⇧⌘Z, ⌘S, ⌘D | undo, redo, save, duplicate |
+
+Windows narrower than 900px show the preview, the transport and the scene list, without editing.
+
+The server listens on 127.0.0.1 only, serves images only from the scene file's folder, and refuses writes from any other origin.
+
+## Command line
 
 ```text
 clipforge render <scene.json> -o <out.mp4> [--fps 30] [--workers N] [--preview out.gif]
-                 [--cache-dir DIR | --no-cache] [--crf 18] [--preset medium]
-clipforge validate <scene.json>                        # schema + asset + timeline checks
-clipforge still <scene.json> --at <seconds> -o f.png   # render one frame, for iterating on a look
+                 [--cache-dir DIR | --no-cache] [--cache-max-mb 2048] [--crf 18] [--preset medium]
+clipforge studio <scene.json> [--port 4400]
+clipforge validate <scene.json>                        # errors, then warnings
+clipforge still <scene.json> --at <seconds> -o f.png
 clipforge serve [--port 8787] [--concurrency 1] [--workers N] [--assets DIR]
 ```
 
-Validation errors point at the exact field:
+Errors name the exact field. Warnings cover things that are valid but probably wrong: characters the fonts can't draw (emoji, mostly), contrast below 4.5:1, text that doesn't fit, and messages that land after their scene ends.
 
 ```text
 $ clipforge validate broken.json
@@ -51,234 +73,161 @@ error: Invalid scene in broken.json:
   - scenes[0].messages[0].from: Invalid option: expected one of "me"|"them"
 ```
 
-## Scene format
+## Scene files
 
-A clip is a list of scenes. Scene files can point at [`schema/clip.schema.json`](schema/clip.schema.json) (generated from the zod schema) to get autocomplete in editors.
+A clip is a list of scenes. Point `$schema` at [`schema/clip.schema.json`](schema/clip.schema.json) and your editor will complete the fields.
 
 ```json
 {
   "$schema": "./schema/clip.schema.json",
   "fps": 30,
   "scenes": [
-    { "type": "caption", "duration": 2, "text": "Scenes in. Video out.", "highlight": ["video"] },
+    { "type": "title", "duration": 2, "text": "Two\ndays in\nD.C.,\nno car", "enter": "mask" },
+    { "type": "image", "duration": 2.5, "src": "assets/arcade.jpg", "caption": { "text": "Got here before the trains did." } },
     {
       "type": "chat",
-      "transition": { "type": "slide-left", "duration": 0.45 },
-      "contact": { "name": "Maya Chen", "status": "online" },
+      "contact": { "name": "Maya" },
+      "me": "Jordan",
       "messages": [
-        { "timestamp": "Today 11:08 PM" },
-        { "from": "them", "text": "did the render finish??" },
-        { "from": "me", "text": "yep", "receipt": "Delivered" }
+        { "from": "them", "text": "you’re walking the whole thing?" },
+        { "from": "me", "text": "it’s like two miles" }
       ]
     },
-    { "type": "image", "duration": 3, "src": "assets/dusk.jpg", "transition": { "type": "fade" } }
+    { "type": "list", "duration": 3, "title": "What it cost", "rows": [{ "label": "Metro, 2 days", "value": "$26" }] }
   ]
 }
 ```
 
-### Document
+**The document** takes `width` (1080), `height` (1920), `fps` (30), `background` (shown behind transitions) and `scenes`. Sizes are in pixels at 1080 wide and scale with the frame.
 
-| field | default | notes |
+**Every scene** takes:
+
+| field | default | |
 |---|---|---|
-| `width`, `height` | `1080`, `1920` | even integers; all layout scales with width |
-| `fps` | `30` | overridable with `--fps` |
-| `background` | `#000000` | shows behind transitions |
-| `scenes` | required | 1 to 500 scenes |
+| `duration` | required | seconds, rounded to whole frames; `"auto"` by default for chat |
+| `palette` | `green-pink` | one of the pairings below, written field-type |
+| `field`, `color` | from the palette | override either color |
+| `transition` | none, a hard cut | `{ type, duration, easing }` where type is `fade`, `slide-left`, `slide-up`, `wipe` or `zoom` |
+| `easing` | `easeOutCubic` | shapes moves inside the scene: a name or `cubic-bezier(x1, y1, x2, y2)` |
 
-### Every scene
+![Twelve pairings: green and pink, ink and white, oxblood and sky, brown and mint, blue and lemon, navy and tangerine, each both ways round](docs/pairings.jpg)
 
-| field | default | notes |
+### title
+
+| field | default | |
 |---|---|---|
-| `duration` | required (`"auto"` for chat) | seconds |
-| `easing` | `easeOutCubic` | shapes the scene's own animation (entrances, pans, scrolling). Names: `linear`, `easeIn/Out/InOut{Quad,Cubic}`, `easeOutQuart`, `easeOutExpo`, `easeInOutSine`, `easeOutBack`, or any `cubic-bezier(x1, y1, x2, y2)` |
-| `transition` | none | `{ type, duration = 0.4, easing = easeInOutCubic }` into this scene from the previous one. Types: `fade`, `slide-left`, `slide-up`, `zoom`, `wipe`. The two scenes overlap for `duration` seconds |
+| `text` | required | line breaks are kept; type shrinks before it splits a word |
+| `anchor` | `bottom` | `top` or `bottom` margin |
+| `size` | 270 | largest size in px |
+| `note` | none | a smaller line at the opposite margin |
+| `enter` | `cut` | `mask` slides the type up from behind a five-frame mask |
 
-### `chat`
+### image
 
-A generic messaging-app conversation: a header with avatar, name and status; bubbles that pop in one at a time; a typing indicator before incoming messages; outgoing text typed into the composer; timestamps; read receipts; and eased auto-scroll once the thread fills the screen.
-
-| field | default | notes |
+| field | default | |
 |---|---|---|
-| `contact` | required | `{ name, status?, initials?, avatarColor? }` |
-| `messages` | required | message `{ from: "me" \| "them", text, delay?, typing?, receipt? }` or timestamp row `{ timestamp, delay? }` |
-| `theme` | `light` | `light` or `dark`; override any color with `colors: { outgoing, incoming, background, ... }` |
-| `duration` | `auto` | `auto` ends `hold` seconds (default 1.5) after the last message lands |
-| `startDelay` | `0.4` | pause before the first item |
+| `src` | required | PNG or JPEG, relative to the scene file |
+| `window` | `full` | `{ edge: "top" \| "bottom", size: 0.6 }` fills that share of the frame and leaves a field beside it |
+| `kenBurns` | still | `{ from: { scale, x, y }, to: { scale, x, y } }`; scale 1 just covers the window |
+| `dim` | 0 | darkens the photo behind a caption |
+| `caption` | none | `{ text, position, size, style, color, delay, enter }`; display type on a field, text type on a full photo |
 
-Timing is automatic unless you override it. `delay` defaults to a reading-time estimate of the previous message. `typing` defaults to a length-based estimate; set it to `0` to skip the indicator.
+### chat
 
-### `caption`
-
-Bold text card. With no `size`, the font size is auto-fitted: the largest size where the text fits the safe area without breaking words.
-
-| field | default | notes |
+| field | default | |
 |---|---|---|
-| `text` | required | |
-| `kicker`, `subtitle` | none | small accent line above, lighter line below |
-| `highlight` | `[]` | words drawn in `accent` (case and punctuation insensitive) |
-| `animation` | `rise` | `fade`, `rise`, `pop`, or `words` (staggered word-by-word) |
-| `background` | indigo gradient | a color or `{ from, to, angle }` |
-| `size`, `weight`, `align`, `color`, `accent` | auto, 800, center, white, yellow | |
+| `contact`, `me` | required, `Me` | `{ name }` and your own name |
+| `messages` | required | `{ from, text, delay, typing, receipt, name }` or `{ timestamp, delay }` |
+| `skin` | `blocks` | `blocks` stacks full-width speaker blocks; `phone` draws a messaging screen with typing and a composer |
+| `startDelay`, `hold` | 0.4, 1.5 | seconds before the first message and after the last |
+| `theme`, `colors` | `light` | the phone skin's ground; overrides for single colors |
 
-### `image`
+Without a `delay`, a message waits about as long as the previous one takes to read.
 
-PNG or JPEG, cover-fitted, with a Ken Burns move between two framings.
+### list
 
-| field | default | notes |
+| field | default | |
 |---|---|---|
-| `src` | required | path relative to the scene file |
-| `kenBurns` | 1.0× to 1.15× zoom, centered | `{ from: { scale, x, y }, to: { scale, x, y } }`. `scale` is relative to a cover fit; `x`/`y` is the focal point in 0..1. Edges are never exposed |
-| `dim` | `0` | black overlay opacity |
-| `caption` | none | `{ text, position: top \| center \| bottom, size, color }` |
+| `rows` | required | 1 to 12 of `{ label, value }`; values align right in equal-width figures |
+| `title`, `size` | none, 216 | |
+| `reveal`, `interval` | `all`, 0.4 | `rows` shows one more row every `interval` seconds |
+| `enter` | `cut` | or `mask` |
 
-### Builder API
+### caption
 
-The builder produces exactly the document a JSON file would and goes through the same validator.
+The centered text card from version 0.1. It stays so that older files keep working; use `title` for new ones.
+
+## From code
 
 ```ts
 import { clip, render } from 'clipforge';
 
 const doc = clip({ fps: 30 })
-  .caption('Scenes in. Video out.', { duration: 2.4, highlight: ['video'], animation: 'rise' })
-  .chat(
-    { name: 'Maya Chen', status: 'online' },
-    (c) => c.timestamp('Today 11:08 PM').them('did the render finish??').me('yep', { receipt: 'Delivered' }),
-    { transition: 'slide-left' },
-  )
-  .image('assets/dusk.jpg', { duration: 3, transition: { type: 'fade', duration: 0.5 } });
+  .title('The last train is at 12:04', { duration: 1.8, palette: 'oxblood-sky' })
+  .chat({ name: 'Priya' }, (c) => c.them('where are you').me('paying'), { me: 'Sam', palette: 'oxblood-sky' })
+  .list([['Ask for the bill', '11:15'], ['Actually stand up', '11:30']], { duration: 3, title: 'Next time' });
 
-const stats = await render(doc.toJSON(), 'out.mp4', { baseDir: 'examples', workers: 8 });
-console.log(`${stats.frames} frames at ${stats.framesPerSecond.toFixed(0)} fps`);
+const stats = await render(doc.toJSON(), 'out.mp4');
 ```
 
-### HTTP render service
+There is also an HTTP render service, `clipforge serve`, with a queue, progress and cancellation:
 
 ```sh
-clipforge serve --port 8787 --assets examples
+curl -X POST localhost:8787/render -H 'content-type: application/json' -d @clip.json   # 202, { id, links }
+curl localhost:8787/jobs/<id>                # progress
+curl -o out.mp4 localhost:8787/jobs/<id>/output
+curl -X DELETE localhost:8787/jobs/<id>      # cancel
 ```
 
-```sh
-curl -s -X POST localhost:8787/render -H 'content-type: application/json' -d @examples/slideshow.json
-# 202 {"id":"3f0c…","status":"running","progress":{"frame":0,"total":324,"percent":0},"links":{"self":"/jobs/3f0c…"}}
+## Speed
 
-curl -s localhost:8787/jobs/3f0c…            # status, progress, stats when done
-curl -s -o out.mp4 localhost:8787/jobs/3f0c…/output
-curl -s -X DELETE localhost:8787/jobs/3f0c…  # cancel a queued or running job
-```
+Apple M4 Pro (12 cores), Node 26.13. Other work was running on the machine, so treat these as a floor.
 
-- Invalid scenes get a `400` with the same JSON-path issues the CLI prints. Validation and compilation run before the job is queued.
-- The in-memory queue runs `--concurrency` jobs at once (FIFO). Queued jobs report their `queuePosition`.
-- Cancelling a running job aborts it: the worker pool is terminated, ffmpeg is killed and the partial file is deleted.
-- Image paths must resolve inside `--assets`, so `../../etc/passwd` is rejected.
-- Finished jobs are kept up to a limit. The oldest are evicted along with their files.
+`npm run bench`: the 450-frame D.C. clip, best of 3, cache off.
 
-## Architecture
+| workers | render only (fps) | render + encode (fps) |
+|--------:|------------------:|----------------------:|
+| 1 | 116.8 | 98.8 |
+| 2 | 220.4 | 157.4 |
+| 4 | 370.3 | 187.9 |
+| 6 | 467.8 | 158.8 |
+| 8 | 462.3 | 183.6 |
+| 10 | 514.5 | 185.6 |
 
-```text
- scene.json / builder
-        │ zod: validate + defaults
-        ▼
-   compileClip()  ── all I/O and layout up front: image sizes, text wrapping,
-        │            chat schedule + scroll events, auto-fit font sizes
-        ▼
-    timeline       ── scene start/end times, overlapping transitions
-        │
-        │  frames 0..N split into chunks ──► worker_threads pool
-        ▼                                      ┌───────────────────────────────┐
-   for each frame (in a worker):               │ renderFrameSvg(clip, f)  pure │
-        SVG string ── sha256 ──► cache hit? ───┤   yes: zstd-decompress RGBA   │
-                                               │   no:  resvg ─► RGBA ─► cache │
-                                               └───────────────────────────────┘
-        │  chunks come back out of order
-        ▼
-   orderedMap()    ── reorder buffer, bounded window (backpressure)
-        │
-        ▼  raw RGBA over stdin
-     ffmpeg        ── libx264, yuv420p, BT.709, +faststart ──► out.mp4 (+ GIF preview)
-```
+- libx264 is the limit from about 4 workers on, at roughly six times real time.
+- With every frame cached, the same clip takes 203.6 fps with encoding and 1130.6 fps without.
+- Photos are decoded once and resampled from shared memory. In the same script, on one busy thread, a photo frame takes 44.0 ms that way and 92.9 ms through resvg.
 
-Design notes:
+`npm run bench:scrub`: the playhead dragged back and forth across the clip for 6 seconds, in Chrome.
 
-- **Frames are a pure function of `(clip, frameIndex)`.** `compileClip` does every side effect and expensive layout once in the main thread, producing plain data that is structured-cloned to each worker. Workers can then render any frame in any order, and the SVG text works as a cache key.
-- **Why SVG + resvg.** SVG is a small, declarative target that's easy to generate and diff. resvg is a fast, dependency-free Rust rasterizer with Node bindings. Together they avoid a headless browser (slow to start, heavy, nondeterministic) and node-canvas (native build pain).
-- **Text layout matches the rasterizer.** Wrapping is measured with opentype.js against the same Inter TTFs that resvg renders, and resvg is told never to load system fonts. Numbers in the SVG are rounded to 2 decimals so the markup, and therefore the cache key, is stable.
-- **Ordered reassembly with bounded memory.** `orderedMap` keeps at most `window` chunks outstanding, counting results that are finished but not yet written. When ffmpeg is slower than the workers, the workers wait instead of buffering gigabytes of frames.
-- **Two kinds of reuse.** The disk cache is keyed by `sha256(cacheVersion | fontDigest | assetDigest | size | svg)`, so editing one scene only re-rasterizes the frames that actually changed. Separately, a frame identical to the one before it in the same chunk (a held chat, a static card) goes back to the main thread as a `null` marker instead of 8 MB of pixels.
-- **Crash isolation.** A worker that throws fails only its own task. A worker that dies is replaced, and the pool keeps its size.
-
-### Source layout
-
-```text
-src/
-  scene/        zod schema, validation (JSON-path errors), builder API
-  timeline/     easing (incl. cubic-bezier solver), scene timeline
-  text/         font loading, measurement, wrapping, auto-fit text blocks
-  scenes/       chat (layout + render), caption, image renderers
-  render/       frame composition, rasterize, worker pool, ordered map,
-                frame cache, frame worker, ffmpeg encoder, orchestrator
-  server/       job queue + node:http service
-  compile.ts    asset loading and layout, producing a CompiledClip
-  cli.ts        command-line entry point
-```
-
-## Performance
-
-Measured on an Apple M4 Pro (12 cores: 8 performance + 4 efficiency) with Node 26.13 and ffmpeg 8.1. The scene is `examples/showcase.json`: 560 frames at 1080×1920, 30 fps, 18.7 s of video. Each number is the best of 3 runs with the cache disabled. Reproduce with `npm run bench`.
-
-| workers | render only (fps) | speedup | render + encode (fps) |
-|--------:|------------------:|--------:|----------------------:|
-| 1 | 55.6 | 1.00× | 53.0 |
-| 2 | 108.4 | 1.95× | 95.1 |
-| 4 | 195.3 | 3.51× | 144.9 |
-| 6 | 247.5 | 4.45× | 139.1 |
-| 8 | 291.4 | 5.24× | 167.6 |
-| 10 | 315.9 | 5.68× | 169.6 |
-
-- **Render only** builds the SVG and rasterizes it, then discards the frame. Scaling is near-linear up to 2 workers, then flattens. Per-frame raster time rises from about 20 ms with 1 worker to about 35 ms with 8, which points to shared-cache and memory-bandwidth contention (each frame is an 8 MB pixmap) and to the efficiency cores.
-- **Render + encode** is the real pipeline. Beyond about 8 workers, libx264 (`preset medium`) is the bottleneck at around 170 fps, which is 5.6× faster than real time. That's why the default worker count is about two thirds of the cores, leaving the rest to ffmpeg.
-- **Warm cache:** re-rendering the unchanged showcase runs at **253 fps** end to end, and **1262 fps** if encoding is skipped (frames are only decompressed). On a cold render, 388 frames were unique and 96 repeats were skipped without being rasterized.
-- **Scene mix matters.** The chat-heavy `group-plans.json` renders at 166 fps end to end, but the image-heavy `slideshow.json` only reaches 68–76 fps. resvg decodes the 1600×2400 JPEG again for every frame of a Ken Burns move (see roadmap).
-- **Chunking:** switching from 4-frame to 2-frame chunks and widening the reorder window to 2× the workers took 8-worker render-only throughput from 233 to 291 fps, because expensive image frames no longer hold up the window.
+| | previews per second | longest gap |
+|---|---:|---:|
+| headless, 60 Hz | 59.8 | 33.4 ms |
+| on a 144 Hz display (`-- --headed`) | 143.3 | 27.8 ms |
 
 ## Development
 
 ```sh
-npm test            # vitest: 96 tests, about 2 s
-npm run lint        # eslint, typescript-eslint strict-type-checked
-npm run typecheck   # tsc --noEmit (strict, noUncheckedIndexedAccess)
-npm run build       # emit dist/
-npm run bench       # throughput table above
-npm run schema      # regenerate schema/clip.schema.json
-npm run examples:assets  # regenerate the procedural example backdrops
+npm test               # engine and server, vitest
+npm run test:studio    # studio in Chrome, Playwright; needs `npm run build` first
+npm run lint
+npm run typecheck
+npm run schema         # regenerate schema/clip.schema.json
+npm run docs:media     # regenerate every picture on this page
+npm run studio:dev     # studio with hot reload; run `clipforge studio` beside it
 ```
 
-The test suite covers:
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains how it works and what was tried. [`docs/DESIGN.md`](docs/DESIGN.md) covers the look of the videos and the studio.
 
-- scene validation (defaults, error paths, every example file)
-- easing math, including a brute-force oracle for the cubic-bezier solver
-- timeline placement and transition overlap
-- text wrapping, and chat bubble layout (width, height, gaps, tails, scroll)
-- worker-pool ordering under random delays, crash recovery and close semantics
-- cache hits and partial invalidation
-- the job queue and HTTP service, including cancellation
-- an end-to-end render of a 2-second 1080×1920 clip, checked with `ffprobe` for codec, resolution, frame rate, frame count and duration
+## Limits
 
-CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and build on Ubuntu with ffmpeg from apt.
-
-## Roadmap
-
-- **Audio:** a background track and per-scene sound effects (`-i track.m4a -shortest`), plus beat-synced cuts.
-- **Decode images once:** keep decoded pixels per worker, or pre-scale assets at compile time to the largest size the Ken Burns move needs. Today every image frame pays for a full JPEG decode.
-- **Text as paths:** shape glyphs once per string and emit `<path>`s instead of `<text>`. This avoids resvg's per-frame font database setup, about 2–3 ms of each frame.
-- **Emoji:** bundle an open emoji font (e.g. Noto Color Emoji) and add font fallback.
-- **More scene types:** a code/terminal typing scene, a chart scene, and a split-screen layout.
-- **Distributed rendering:** the frame range already splits cleanly, so the pool could hand chunks to remote workers.
-- **Cache housekeeping:** size-capped LRU eviction for `.clipforge-cache`.
-- **Hardware encoding:** an option to use `h264_videotoolbox` / NVENC when available.
-- **Live preview:** a watch mode that re-renders changed frames on save.
+- No audio.
+- Latin, Latin Extended and Vietnamese text only. Emoji and other scripts are left out of the picture, with a warning.
+- Photos keep their own resolution. The two example photos are 576 and 768 px wide, so they look soft at 1080.
+- The studio can't import pictures from elsewhere, and it edits one file at a time.
 
 ## License
 
-MIT © Jordan Otomu. See [LICENSE](LICENSE).
+MIT © Jordan Otomu. See [LICENSE](LICENSE). The photos in `examples/assets` are © Jordan Otomu and are included to run the examples.
 
-The bundled [Inter](https://github.com/rsms/inter) font is © The Inter Project Authors, licensed under the SIL Open Font License 1.1 ([assets/fonts/OFL.txt](assets/fonts/OFL.txt)).
+[Archivo](https://github.com/Omnibus-Type/Archivo) and [Martian Mono](https://github.com/evilmartians/mono) are under the SIL Open Font License 1.1; the licenses are in [`assets/fonts`](assets/fonts/OFL-Archivo.txt) and [`studio/public/licenses`](studio/public/licenses).
