@@ -19,7 +19,7 @@ export interface RenderOptions {
   output?: string;
   /** Custom frame destination (e.g. NullSink for benchmarks). */
   sink?: FrameSink;
-  /** Worker threads. Default: CPU count - 1 (ffmpeg needs a core too). */
+  /** Worker threads. Default: about two thirds of the logical cores (ffmpeg needs headroom). */
   workers?: number;
   /** Frames per worker task. Default: picked from total frames and worker count. */
   chunkSize?: number;
@@ -50,7 +50,12 @@ export interface RenderStats {
   rasterMs: number;
 }
 
-export const defaultWorkers = (): number => Math.max(1, availableParallelism() - 1);
+/**
+ * Rasterization competes with ffmpeg's own encoder threads, so leave about a
+ * third of the machine to the encoder. On a 12-core M4 Pro, 8 workers beat 11
+ * end to end (see README performance notes).
+ */
+export const defaultWorkers = (): number => Math.max(1, Math.floor(availableParallelism() * 0.67));
 
 const ext = import.meta.url.endsWith('.ts') ? '.ts' : '.js';
 const WORKER_URL = new URL(`./frame-worker${ext}`, import.meta.url);
@@ -62,8 +67,11 @@ const WORKER_URL = new URL(`./frame-worker${ext}`, import.meta.url);
  */
 export async function renderClip(clip: CompiledClip, opts: RenderOptions = {}): Promise<RenderStats> {
   const workers = Math.max(1, Math.min(opts.workers ?? defaultWorkers(), clip.totalFrames));
-  const chunkSize = opts.chunkSize ?? Math.min(4, Math.max(1, Math.ceil(clip.totalFrames / (workers * 8))));
-  const window = workers + 2;
+  // Small chunks keep head-of-line blocking low when frame costs vary (image
+  // scenes cost more than chat scenes); the window bounds frames in memory to
+  // roughly window * chunkSize * width * height * 4 bytes.
+  const chunkSize = opts.chunkSize ?? 2;
+  const window = workers * 2;
   const chunks = chunkRange(clip.totalFrames, chunkSize);
   const signal = opts.signal;
   signal?.throwIfAborted();
