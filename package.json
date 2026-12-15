@@ -10,7 +10,8 @@
     "test:watch": "vitest",
     "dev": "node src/cli.ts",
     "bench": "node scripts/bench.ts",
-    "examples:assets": "node scripts/make-example-assets.ts"
+    "examples:assets": "node scripts/make-example-assets.ts",
+    "schema": "node scripts/gen-schema.ts"
   },
   "keywords": [
     "video",
