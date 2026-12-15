@@ -24,7 +24,7 @@ export { renderClip, defaultWorkers, type RenderOptions, type RenderStats, type 
 export { FfmpegEncoder, NullSink, makeGifPreview, type FrameSink } from './render/encoder.ts';
 export { WorkerPool, serveWorker } from './render/pool.ts';
 export { orderedMap, chunkRange } from './render/ordered.ts';
-export { DiskFrameCache, frameKey, type FrameCache } from './render/cache.ts';
+export { DiskFrameCache, frameKey, trimCache, DEFAULT_CACHE_BYTES, type FrameCache } from './render/cache.ts';
 export { getEasing, cubicBezier, EASING_NAMES, type EasingName, type EasingFn } from './timeline/easing.ts';
 export { buildTimeline, stateAt, TimelineError, type Timeline } from './timeline/timeline.ts';
 export { startServer, type ServerOptions, type RunningServer } from './server/server.ts';

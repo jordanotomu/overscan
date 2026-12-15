@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, utimesSync, writeFileSync } from 'node:fs';
+import { readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { zstdCompressSync, zstdDecompressSync, constants as zc } from 'node:zlib';
 
@@ -8,7 +9,7 @@ import { zstdCompressSync, zstdDecompressSync, constants as zc } from 'node:zlib
  * (e.g. new resvg options). SVG-level changes don't need a bump, because the
  * SVG text itself is part of the key.
  */
-export const CACHE_VERSION = 1;
+export const CACHE_VERSION = 2;
 
 /**
  * Cache key for a frame: hash of everything that determines its pixels — the
@@ -41,8 +42,13 @@ export class DiskFrameCache implements FrameCache {
   }
 
   get(key: string): Buffer | undefined {
+    const file = this.file(key);
     try {
-      return zstdDecompressSync(readFileSync(this.file(key)));
+      const pixels = zstdDecompressSync(readFileSync(file));
+      // Modification time doubles as "last used", which is what trimCache sorts by.
+      const now = new Date();
+      utimesSync(file, now, now);
+      return pixels;
     } catch {
       return undefined;
     }
@@ -55,4 +61,31 @@ export class DiskFrameCache implements FrameCache {
     writeFileSync(tmp, zstdCompressSync(pixels, { params: { [zc.ZSTD_c_compressionLevel]: 3 } }));
     renameSync(tmp, file);
   }
+}
+
+export const DEFAULT_CACHE_BYTES = 2 * 1024 ** 3;
+
+/**
+ * Delete the least recently used frames until the cache is under `maxBytes`.
+ * Trims to 90% of the limit so a render near it isn't trimming constantly.
+ * Returns the cache's size afterwards. Missing files are fine: another
+ * process may be trimming the same directory.
+ */
+export async function trimCache(dir: string, maxBytes: number): Promise<number> {
+  const files: { path: string; size: number; used: number }[] = [];
+  for (const entry of await readdir(dir, { recursive: true, withFileTypes: true }).catch(() => [])) {
+    if (!entry.isFile() || !/\.rgba\.zst(\.[0-9a-f]+\.tmp)?$/.test(entry.name)) continue;
+    const file = path.join(entry.parentPath, entry.name);
+    const info = await stat(file).catch(() => undefined);
+    if (info) files.push({ path: file, size: info.size, used: info.mtimeMs });
+  }
+  let total = files.reduce((sum, f) => sum + f.size, 0);
+  if (total <= maxBytes) return total;
+  files.sort((a, b) => a.used - b.used);
+  for (const file of files) {
+    if (total <= maxBytes * 0.9) break;
+    await rm(file.path, { force: true });
+    total -= file.size;
+  }
+  return total;
 }

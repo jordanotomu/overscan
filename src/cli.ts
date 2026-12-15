@@ -16,7 +16,7 @@ const HELP = `clipforge - declarative scenes in, vertical MP4 out
 
 Usage:
   clipforge render <scene.json> -o <out.mp4> [--fps 30] [--workers N] [--preview out.gif]
-                   [--cache-dir DIR | --no-cache] [--crf 18] [--preset medium]
+                   [--cache-dir DIR | --no-cache] [--cache-max-mb 2048] [--crf 18] [--preset medium]
   clipforge validate <scene.json>
   clipforge still <scene.json> --at <seconds> -o <frame.png>
   clipforge serve [--port 8787] [--host 127.0.0.1] [--concurrency 1] [--workers N]
@@ -29,6 +29,7 @@ Options:
       --preview    also write a small looping GIF preview
       --cache-dir  frame cache directory (default: .clipforge-cache)
       --no-cache   disable the frame cache
+      --cache-max-mb  delete the oldest cached frames past this size (default: 2048)
   -h, --help       show this help
 `;
 
@@ -39,6 +40,7 @@ const options = {
   preview: { type: 'string' },
   'cache-dir': { type: 'string' },
   'no-cache': { type: 'boolean' },
+  'cache-max-mb': { type: 'string' },
   crf: { type: 'string' },
   preset: { type: 'string' },
   at: { type: 'string' },
@@ -103,10 +105,12 @@ async function main(argv: string[]): Promise<number> {
       const tty = process.stderr.isTTY && !values.quiet;
       const workers = int(values.workers, 'workers');
       const crf = int(values.crf, 'crf', 0);
+      const cacheMb = int(values['cache-max-mb'], 'cache-max-mb');
       const stats = await renderClip(compiled, {
         output: values.output,
         cacheDir: values['no-cache'] ? null : (values['cache-dir'] ?? '.clipforge-cache'),
         signal: ac.signal,
+        ...(cacheMb && { cacheMaxBytes: cacheMb * 1024 ** 2 }),
         ...(workers && { workers }),
         ...(crf !== undefined && { crf }),
         ...(values.preset && { preset: values.preset }),

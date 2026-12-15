@@ -1,10 +1,11 @@
 import { availableParallelism } from 'node:os';
 import type { CompiledClip } from '../layout.ts';
 import { fontDigest } from '../node/fonts.ts';
-import { CACHE_VERSION } from './cache.ts';
+import { CACHE_VERSION, DEFAULT_CACHE_BYTES, trimCache } from './cache.ts';
 import { FfmpegEncoder, makeGifPreview, type FrameSink } from './encoder.ts';
 import type { ChunkRequest, ChunkResult, FrameWorkerData } from './frame-worker.ts';
 import { chunkRange, orderedMap } from './ordered.ts';
+import { decodeImages } from './picture.ts';
 import { WorkerPool } from './pool.ts';
 
 export interface RenderProgress {
@@ -25,6 +26,8 @@ export interface RenderOptions {
   chunkSize?: number;
   /** Directory for the frame cache, or null to disable caching. */
   cacheDir?: string | null;
+  /** Least recently used frames are deleted once the cache passes this size. Default 2 GiB. */
+  cacheMaxBytes?: number;
   /** Also write a GIF preview here. Requires `output`. */
   preview?: string;
   crf?: number;
@@ -56,6 +59,9 @@ export interface RenderStats {
  * end to end (see README performance notes).
  */
 export const defaultWorkers = (): number => Math.max(1, Math.floor(availableParallelism() * 0.67));
+
+/** New cache entries between size checks during a long render. */
+const TRIM_EVERY = 600;
 
 const ext = import.meta.url.endsWith('.ts') ? '.ts' : '.js';
 const WORKER_URL = new URL(`./frame-worker${ext}`, import.meta.url);
@@ -89,9 +95,12 @@ export async function renderClip(clip: CompiledClip, opts: RenderOptions = {}): 
     });
   }
 
+  const cacheDir = opts.cacheDir ?? null;
+  const cacheMaxBytes = opts.cacheMaxBytes ?? DEFAULT_CACHE_BYTES;
   const workerData: FrameWorkerData = {
     clip,
-    cacheDir: opts.cacheDir ?? null,
+    cacheDir,
+    images: decodeImages(clip),
     salt: `v${CACHE_VERSION}|${fontDigest()}|${clip.assetsDigest}|${clip.width}x${clip.height}`,
   };
   const pool = new WorkerPool<ChunkRequest, ChunkResult>(WORKER_URL, workers, workerData);
@@ -114,6 +123,7 @@ export async function renderClip(clip: CompiledClip, opts: RenderOptions = {}): 
   const t0 = performance.now();
   let written = 0;
   let last: Uint8Array | undefined;
+  let missesAtTrim = 0;
   try {
     const results = orderedMap(chunks, window, (c) => pool.run(c), signal);
     for await (const chunk of results) {
@@ -129,9 +139,14 @@ export async function renderClip(clip: CompiledClip, opts: RenderOptions = {}): 
         await sink.write(last);
         written++;
       }
+      if (cacheDir && stats.cacheMisses - missesAtTrim >= TRIM_EVERY) {
+        missesAtTrim = stats.cacheMisses;
+        await trimCache(cacheDir, cacheMaxBytes);
+      }
       opts.onProgress?.({ frame: written, total: clip.totalFrames, fps: written / ((performance.now() - t0) / 1000) });
     }
     await sink.close();
+    if (cacheDir && stats.cacheMisses > missesAtTrim) await trimCache(cacheDir, cacheMaxBytes);
   } catch (err) {
     await sink.abort();
     throw signal?.aborted ? (signal.reason as Error) : err;
