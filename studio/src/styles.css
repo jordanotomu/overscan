@@ -340,6 +340,10 @@ i {
   flex: none;
 }
 
+.pane-head .text-button:focus-visible {
+  outline-offset: -1px;
+}
+
 .scenes {
   display: flex;
   flex-direction: column;

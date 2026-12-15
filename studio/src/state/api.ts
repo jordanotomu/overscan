@@ -21,7 +21,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
       ...(body !== undefined && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
     });
   } catch {
-    throw new RequestError(0, { error: 'The studio server isn’t answering. Check that `clipforge studio` is still running.' });
+    throw new RequestError(0, { error: 'The studio server isn’t answering. Check that it is still running in your terminal.' });
   }
   const json = (await res.json().catch(() => ({ error: `The server answered with status ${res.status}.` }))) as unknown;
   if (!res.ok) throw new RequestError(res.status, json as ApiError);

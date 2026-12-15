@@ -14,6 +14,9 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { compileClip } from '../src/compile.ts';
 import { NullSink } from '../src/render/encoder.ts';
+import { frameLayers, renderFrameSvg } from '../src/render/frame.ts';
+import { decodeImages, PictureCompositor } from '../src/render/picture.ts';
+import { rasterize } from '../src/render/rasterize.ts';
 import { renderClip, type RenderOptions } from '../src/render/render.ts';
 import { loadClipFile } from '../src/node/load.ts';
 
@@ -56,4 +59,22 @@ const warm = await best(() => ({ output: path.join(scratch, 'out.mp4'), workers:
 const warmRender = await best(() => ({ sink: new NullSink(), workers: w, cacheDir }));
 console.log(`\ncache (${w} workers): cold ${cold.framesPerSecond.toFixed(1)} fps -> warm ${warm.toFixed(1)} fps with encode, ${warmRender.toFixed(1)} fps render only`);
 console.log(`unique frames rasterized: ${cold.cacheMisses}, in-chunk repeats skipped: ${cold.repeats}`);
+
+// What decoding photos once is worth: the same frames by both routes, on one thread.
+const photoFrames = Array.from({ length: clip.totalFrames }, (_, f) => f).filter((f) => frameLayers(clip, f));
+if (photoFrames.length > 0) {
+  const sample = photoFrames.filter((_, i) => i % Math.ceil(photoFrames.length / 30) === 0);
+  const compositor = new PictureCompositor(decodeImages(clip));
+  const time = (draw: (frame: number) => void) => {
+    const t0 = performance.now();
+    sample.forEach(draw);
+    return (performance.now() - t0) / sample.length;
+  };
+  const whole = time((f) => rasterize(renderFrameSvg(clip, f)));
+  const composed = time((f) => {
+    const layers = frameLayers(clip, f);
+    if (layers) compositor.render(layers, clip.width, clip.height);
+  });
+  console.log(`photo frames, one thread: ${whole.toFixed(1)} ms through resvg, ${composed.toFixed(1)} ms from decoded pixels`);
+}
 rmSync(scratch, { recursive: true, force: true });

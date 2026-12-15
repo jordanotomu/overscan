@@ -13,6 +13,7 @@
     "test:studio": "playwright test",
     "bench": "node scripts/bench.ts",
     "bench:scrub": "node studio/test/measure-scrub.ts",
+    "docs:media": "node studio/test/make-media.ts",
     "schema": "node scripts/gen-schema.ts"
   },
   "keywords": [
